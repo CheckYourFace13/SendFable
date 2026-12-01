@@ -65,6 +65,12 @@ function LoginForm() {
       toast.error("Invalid email or password.");
       return;
     }
+    try {
+      const { track } = await import("@/lib/track");
+      track("login", { method: "password" });
+    } catch {
+      /* fail open */
+    }
     let next = callbackUrl;
     let tryToken = params.get("try")?.trim() || "";
     if (!tryToken) {

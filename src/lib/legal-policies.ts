@@ -19,7 +19,7 @@ export const LEGAL_OPERATOR_STATEMENT =
   "SendFable is a service operated by iScream Studio INC";
 
 export const POLICY_EFFECTIVE_DATE = "July 25, 2026";
-export const POLICY_LAST_UPDATED = "September 21, 2026";
+export const POLICY_LAST_UPDATED = "December 1, 2026";
 
 /** ISO date string used in acceptance records and UI checks. */
 export const CURRENT_POLICY_BUNDLE = "2026-09-21";
@@ -30,7 +30,7 @@ export const POLICY_VERSIONS = {
   acceptableUse: "2026-09-21",
   refund: "2026-09-21",
   security: "2026-09-21",
-  cookies: "2026-09-21",
+  cookies: "2026-12-01",
 } as const;
 
 /**

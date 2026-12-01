@@ -41,6 +41,7 @@ import {
   type MigrationProvider,
 } from "@/lib/migration-presets";
 import { parseMigrateFrom } from "@/lib/migrate-from-intent";
+import { track } from "@/lib/track";
 
 const FIELDS: Array<{ key: MigrationField; label: string }> = [
   { key: "email", label: "Email" },
@@ -195,6 +196,13 @@ function MigratePageInner() {
         `Imported ${data.created}. ${data.duplicates} duplicates, ${data.invalid} invalid` +
           (data.skippedCap ? `, ${data.skippedCap} over cap` : "")
       );
+      track("csv_import_completed", {
+        migration_provider: provider,
+        count: typeof data.created === "number" ? data.created : 0,
+      });
+      track("contacts_added", {
+        count: typeof data.created === "number" ? data.created : 0,
+      });
       router.push("/contacts");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Import failed");
@@ -251,7 +259,14 @@ function MigratePageInner() {
               </button>
             ))}
           </div>
-          <Button className="mt-6" onClick={() => setStep("upload")}>
+          <Button
+            className="mt-6"
+            onClick={() => {
+              track("migration_started", { migration_provider: provider });
+              track("migration_provider_selected", { migration_provider: provider });
+              setStep("upload");
+            }}
+          >
             Continue with {preset.label}
           </Button>
         </div>

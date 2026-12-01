@@ -162,6 +162,20 @@ export default function CampaignDetailPage() {
     }
     toast.success(when === "now" ? "Campaign launching" : "Campaign scheduled");
     setCampaign(data.campaign);
+    try {
+      const { track } = await import("@/lib/track");
+      if (when === "schedule") {
+        track("scribe_schedule_selected", { delivery_choice: "schedule" });
+      } else {
+        track("scribe_send_now_selected", { delivery_choice: "now" });
+      }
+      // Mirror server first_campaign_sent when API signals it (idempotent client-side).
+      if (data.firstCampaignSent === true) {
+        track("first_campaign_sent");
+      }
+    } catch {
+      /* fail open */
+    }
   }
 
   async function duplicate() {
@@ -189,6 +203,12 @@ export default function CampaignDetailPage() {
     const data = await res.json();
     if (!res.ok) return toast.error(data.error || "Test failed");
     toast.success("Test email sent (check inbox or /tmp/outbox in dev)");
+    try {
+      const { track } = await import("@/lib/track");
+      track("test_sent");
+    } catch {
+      /* fail open */
+    }
   }
 
   if (!campaign) return <div className="text-sm text-muted-foreground">Loading…</div>;

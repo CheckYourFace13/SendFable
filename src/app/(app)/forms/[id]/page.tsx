@@ -203,6 +203,14 @@ export default function FormDetailPage() {
     if (!res.ok) return toast.error(data.error || "Could not update this form");
     setForm(data.form);
     toast.success(status === "PAUSED" ? "Form paused" : "Form resumed");
+    if (status === "ACTIVE") {
+      try {
+        const { track } = await import("@/lib/track");
+        track("signup_tool_published");
+      } catch {
+        /* fail open */
+      }
+    }
   }
 
   async function remove() {

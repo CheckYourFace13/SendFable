@@ -8,6 +8,7 @@ import {
   youtubeEmbedUrl,
   youtubeThumbnailUrl,
 } from "@/data/official-videos";
+import { trackClientEvent } from "@/components/marketing/marketing-analytics";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,7 +51,13 @@ export function YoutubeEmbed({
           <button
             type="button"
             className="group absolute inset-0 flex w-full items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2"
-            onClick={() => setPlaying(true)}
+            onClick={() => {
+              setPlaying(true);
+              // Normalized name only — never raw YouTube URLs.
+              const video_name =
+                videoId === "free-tools" ? "free_tools" : videoId === "short" ? "short" : videoId;
+              trackClientEvent("video_play", { video_name });
+            }}
             aria-label={`Play video: ${video.title}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

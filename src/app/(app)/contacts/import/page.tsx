@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { toast } from "sonner";
+import { track } from "@/lib/track";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -225,6 +226,12 @@ export default function ImportContactsPage() {
         `Imported ${data.created}. ${data.duplicates} duplicates, ${data.invalid} invalid` +
           (data.skippedCap ? `, ${data.skippedCap} over cap` : "")
       );
+      track("csv_import_completed", {
+        count: typeof data.created === "number" ? data.created : 0,
+      });
+      track("contacts_added", {
+        count: typeof data.created === "number" ? data.created : 0,
+      });
       router.push("/contacts");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Import failed");

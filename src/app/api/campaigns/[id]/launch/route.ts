@@ -249,7 +249,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       },
     });
     const { trackEvent } = await import("@/lib/analytics");
+    let firstCampaignSent = false;
     if (priorSends === 0) {
+      firstCampaignSent = true;
       trackEvent("first_campaign_sent");
       try {
         const { markAcquisitionFirstSendForUser } = await import(
@@ -267,6 +269,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       emailRecipientCount: emailResult?.recipientCount ?? 0,
       smsRecipientCount: smsResult?.recipientCount ?? 0,
       recipientCount: (emailResult?.recipientCount ?? 0) + (smsResult?.recipientCount ?? 0),
+      firstCampaignSent,
     });
   } catch (err) {
     if (err instanceof CampaignSendDisabledError) {

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isReferralBadgeLanding } from "@/lib/referral-badge";
+import { trackGa4Event } from "@/lib/ga4";
 
 const SESSION_KEY = "sf_aid";
 const FIRST_TOUCH_KEY = "sf_ft";
@@ -64,7 +65,8 @@ function referrerDomain(): string | undefined {
 
 export function trackClientEvent(
   event: string,
-  props?: Record<string, number | boolean | string>
+  props?: Record<string, number | boolean | string>,
+  opts?: { ga4?: boolean }
 ) {
   if (typeof window === "undefined") return;
   try {
@@ -105,6 +107,10 @@ export function trackClientEvent(
       body: JSON.stringify(body),
       keepalive: true,
     }).catch(() => undefined);
+    // Supplementary GA4 mirror — skipped when caller (track()) mirrors itself.
+    if (!qa && opts?.ga4 !== false) {
+      trackGa4Event(event, props);
+    }
   } catch {
     /* fail open */
   }
@@ -130,9 +136,11 @@ export function MarketingAnalytics() {
     else if (pathname === "/pricing") event = "pricing_view";
     else if (pathname === "/automated-email-marketing") event = "autopilot_page_view";
     else if (pathname.startsWith("/compare")) event = "comparison_view";
+    else if (pathname.startsWith("/migrate")) event = "comparison_view";
     else if (pathname.startsWith("/solutions") || pathname.startsWith("/email-marketing-for")) {
       event = "industry_page_view";
     } else if (pathname === "/templates") event = "template_page_view";
+    else if (pathname === "/tools" || pathname.startsWith("/try")) event = "guide_view";
     else if (
       pathname.startsWith("/guides") ||
       pathname.startsWith("/mailchimp") ||

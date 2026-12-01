@@ -64,6 +64,38 @@ function BillingInner() {
     track("pricing_from_app_viewed");
   }, []);
 
+  // Purchase once after Stripe return — uses first-party txn id stored before redirect (not Stripe IDs).
+  useEffect(() => {
+    if (searchParams.get("success") !== "1") return;
+    try {
+      const tid = sessionStorage.getItem("sf_ga_txn");
+      const planKey = sessionStorage.getItem("sf_ga_txn_plan") || undefined;
+      const interval = sessionStorage.getItem("sf_ga_txn_interval") || undefined;
+      const valueRaw = sessionStorage.getItem("sf_ga_txn_value");
+      const promo = sessionStorage.getItem("sf_ga_txn_promo") || undefined;
+      if (!tid) return;
+      const firedKey = `sf_ga_purchase_${tid}`;
+      if (sessionStorage.getItem(firedKey) === "1") return;
+      sessionStorage.setItem(firedKey, "1");
+      const value = valueRaw ? Number(valueRaw) : undefined;
+      track("purchase", {
+        transaction_id: tid,
+        currency: "USD",
+        ...(planKey ? { plan: planKey } : {}),
+        ...(interval ? { billing_interval: interval } : {}),
+        ...(typeof value === "number" && Number.isFinite(value) ? { value } : {}),
+        ...(promo ? { promo_code: promo } : {}),
+      });
+      sessionStorage.removeItem("sf_ga_txn");
+      sessionStorage.removeItem("sf_ga_txn_plan");
+      sessionStorage.removeItem("sf_ga_txn_interval");
+      sessionStorage.removeItem("sf_ga_txn_value");
+      sessionStorage.removeItem("sf_ga_txn_promo");
+    } catch {
+      /* fail open */
+    }
+  }, [searchParams]);
+
   useEffect(() => {
     if (!ready || internalUnlimited || !intent || !autoCheckout || autoStarted.current) return;
     if (plan === intent.plan) return;
@@ -77,6 +109,7 @@ function BillingInner() {
     setLoading(target);
     const interval = useAnnual ? "year" : "month";
     track("plan_cta_clicked", { plan: target, interval });
+    track("pricing_plan_selected", { plan: target, billing_interval: interval });
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -91,7 +124,30 @@ function BillingInner() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Checkout failed");
-      if (data.url) window.location.href = data.url;
+      if (data.url) {
+        try {
+          const tid = crypto.randomUUID();
+          sessionStorage.setItem("sf_ga_txn", tid);
+          sessionStorage.setItem("sf_ga_txn_plan", target);
+          sessionStorage.setItem("sf_ga_txn_interval", interval);
+          const price = useAnnual
+            ? PLANS[target].yearlyPrice
+            : PLANS[target].monthlyPrice;
+          sessionStorage.setItem("sf_ga_txn_value", String(price));
+          if (intent?.code && intent.plan === target) {
+            sessionStorage.setItem("sf_ga_txn_promo", intent.code.slice(0, 24));
+          }
+        } catch {
+          /* ignore */
+        }
+        track("begin_checkout", {
+          plan: target,
+          billing_interval: interval,
+          currency: "USD",
+          value: useAnnual ? PLANS[target].yearlyPrice : PLANS[target].monthlyPrice,
+        });
+        window.location.href = data.url;
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Checkout failed");
     } finally {

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireWorkspaceContext, getWorkspaceOwner } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -6,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { SendersManager } from "./senders-manager";
 import { platformSendDomain } from "@/lib/dmarc";
+import { GaMilestoneOnce } from "@/components/analytics/ga-milestone-once";
 
 export const metadata = { title: "Sender identities" };
 
@@ -24,6 +26,9 @@ export default async function SendersPage({
 
   return (
     <div className="mx-auto max-w-3xl">
+      <Suspense fallback={null}>
+        <GaMilestoneOnce param="verified" event="sender_verified" />
+      </Suspense>
       {fromOnboarding ? (
         <div className="mb-4 flex flex-col gap-2 rounded-xl border border-teal/30 bg-teal/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>You&apos;re setting up your first send. After verifying, return to continue.</p>

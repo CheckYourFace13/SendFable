@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Upload, Download, Plus, Search, Tags } from "lucide-react";
 import { toast } from "sonner";
+import { track } from "@/lib/track";
 import { PageHeader, EmptyState } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,6 +137,7 @@ export default function ContactsPage() {
     const data = await res.json();
     if (!res.ok) return toast.error(data.error || "Failed");
     toast.success("Contact added");
+    track("contacts_added", { count: 1 });
     setAddOpen(false);
     setEmail("");
     setPhone("");

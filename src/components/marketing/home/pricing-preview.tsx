@@ -17,6 +17,7 @@ import type { Plan } from "@prisma/client";
 import { autopilotMaxDraftsPerMonth } from "@/lib/autopilot/plans";
 import { AUTOPILOT_CREATION_PACKS } from "@/lib/autopilot/commercial";
 import { publicPlanCtaHref } from "@/lib/plan-checkout-intent";
+import { trackClientEvent } from "@/components/marketing/marketing-analytics";
 
 function planBlurb(plan: Plan): string[] {
   const p = PLANS[plan];
@@ -148,7 +149,15 @@ export function PricingPreview({
                 )}
                 variant={recommended ? "default" : "outline"}
               >
-                <Link href={publicPlanCtaHref(key, annual)}>
+                <Link
+                  href={publicPlanCtaHref(key, annual)}
+                  onClick={() => {
+                    trackClientEvent("pricing_plan_selected", {
+                      plan: key,
+                      billing_interval: annual ? "year" : "month",
+                    });
+                  }}
+                >
                   {key === "FREE" ? "Start writing free" : "Get started"}
                 </Link>
               </Button>

@@ -32,7 +32,12 @@ Feedback: `feedback_submitted` with `rating` only (not free-text).
 ## To enable
 
 1. Set `ANALYTICS_ENABLED=true` for first-party funnel persistence.
-2. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-…` for GA4 (rebuild required for Next public env).
-3. Update Privacy / Cookies copy if GA4 is turned on in production.
-4. Use `/admin/funnel` for Organic → Paid monitoring.
+2. Set `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-…` for GA4 (Docker **build** ARG + rebuild required).
+3. Visitors see a minimal Accept / Decline analytics banner before gtag loads.
+4. Cookies disclosure describes `sf_analytics_consent`.
+5. Use `/admin/funnel` for Organic → Paid monitoring (first-party remains source of truth for Friday reports).
+
+## GA4 pageviews
+
+`send_page_view: false` + one manual `page_view` per App Router navigation (sanitized URL).
 

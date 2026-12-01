@@ -9,7 +9,7 @@ import {
   type PricingMatrixRow,
 } from "@/data/competitors/pricing-matrix";
 import { PLANS, sendfablePlanFor } from "@/lib/plans";
-import { trackEvent } from "@/lib/analytics";
+import { trackClientEvent } from "@/components/marketing/marketing-analytics";
 
 const CONTACT_OPTIONS = [250, 500, 1_000, 2_500, 5_000, 10_000, 20_000, 40_000] as const;
 
@@ -28,7 +28,7 @@ export function PricingComparisonCalculator({ smsPublic = false }: { smsPublic?:
       tracked.current = true;
       return;
     }
-    trackEvent("pricing_comparison_use", {
+    trackClientEvent("pricing_comparison_use", {
       contacts,
       emails,
       sms,
@@ -158,7 +158,7 @@ export function PricingComparisonCalculator({ smsPublic = false }: { smsPublic?:
         <Link
           href="/signup"
           className="mt-4 inline-flex rounded-lg bg-coral px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-          onClick={() => trackEvent("competitor_cta_click", { source: "pricing_calculator" })}
+          onClick={() => trackClientEvent("competitor_cta_click", { source: "pricing_calculator" })}
         >
           Start free — no credit card
         </Link>

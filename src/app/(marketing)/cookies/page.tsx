@@ -58,13 +58,16 @@ export default function CookiesPage() {
       </LegalUl>
       <p>
         Optional Google Analytics 4 may be enabled by the operator via a public measurement ID. Until
-        that ID is set, we do not load GA. If GA is enabled and your jurisdiction requires consent for
-        analytics cookies, update this disclosure and add a consent banner before turning it on in
-        production.
+        that ID is set, we do not load GA. When GA is configured, SendFable shows a small analytics
+        consent choice before loading Google&apos;s tag. Choosing{" "}
+        <strong>Accept analytics</strong> stores a first-party preference cookie (
+        <code>sf_analytics_consent</code>) and may allow Google Analytics cookies. Choosing{" "}
+        <strong>Decline</strong> keeps GA unloaded. You can clear site cookies in your browser to see
+        the choice again.
       </p>
       <p>
-        Necessary first-party cookies do not require a marketing cookie-consent banner. Non-essential
-        cookies should only be enabled after this disclosure and consent behavior are updated.
+        Necessary first-party cookies do not require a marketing cookie-consent banner. GA is
+        non-essential and loads only after Accept when configured.
       </p>
 
       <LegalH2>Campaign tracking (not a marketing-site cookie banner topic)</LegalH2>

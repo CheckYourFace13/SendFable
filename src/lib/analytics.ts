@@ -37,7 +37,10 @@ export const ANALYTICS_EVENTS = [
   "real_signup_tool_created",
   "code_copied",
   "login_clicked",
+  "login",
   "plan_cta_clicked",
+  "begin_checkout",
+  "purchase",
   // Activation
   "workspace_created",
   "onboarding_started",
@@ -107,6 +110,15 @@ export const ANALYTICS_EVENTS = [
   "autopilot_campaign_result",
   "autopilot_signup",
   "autopilot_paid",
+  // Migration / GA-aligned aliases (normalize via LEGACY_MAP when needed)
+  "migration_started",
+  "migration_provider_selected",
+  "video_play",
+  "pricing_plan_selected",
+  "scribe_view",
+  "scribe_draft_created",
+  "scribe_send_now_selected",
+  "scribe_schedule_selected",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];

@@ -47,6 +47,8 @@ services:
         NEXTAUTH_URL: ${NEXTAUTH_URL:-https://sendfable.com}
         EARLY_LAUNCH: ${EARLY_LAUNCH:-false}
         ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-true}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_GA_DEBUG: ${NEXT_PUBLIC_GA_DEBUG:-}
     image: sendfable-app:latest
     container_name: sendfable-app
     restart: unless-stopped
@@ -93,6 +95,8 @@ services:
         NEXTAUTH_URL: ${NEXTAUTH_URL:-https://sendfable.com}
         EARLY_LAUNCH: ${EARLY_LAUNCH:-false}
         ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-true}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_GA_DEBUG: ${NEXT_PUBLIC_GA_DEBUG:-}
     image: sendfable-worker:latest
     container_name: sendfable-worker
     restart: unless-stopped

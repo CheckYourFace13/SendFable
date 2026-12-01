@@ -7,48 +7,36 @@
 "use client";
 
 import { trackClientEvent as trackFirstParty } from "@/components/marketing/marketing-analytics";
+import { getGaMeasurementId, trackGa4Event } from "@/lib/ga4";
 
 export type TrackProps = Record<string, string | number | boolean | undefined>;
 
 const DEDUPE = new Map<string, number>();
 const DEDUPE_MS = 2_000;
+/** Longer window for once-per-account style milestones. */
+const MILESTONE_DEDUPE_MS = 60_000;
+const MILESTONE_EVENTS = new Set([
+  "sign_up",
+  "signup_complete",
+  "signup_completed",
+  "account_created",
+  "purchase",
+  "checkout_completed",
+  "subscription_started",
+  "first_campaign_sent",
+  "sender_verified",
+]);
 
 /** Events / prop keys that must never reach GA4. */
 const GA4_BLOCKED_EVENTS = new Set(["feedback_note_text"]);
-const GA4_BLOCKED_PROP =
-  /email|phone|subject|body|address|token|secret|password|note|message|content|html|sms/i;
 
-function shouldDedupe(key: string): boolean {
+function shouldDedupe(key: string, event: string): boolean {
   const now = Date.now();
+  const windowMs = MILESTONE_EVENTS.has(event) ? MILESTONE_DEDUPE_MS : DEDUPE_MS;
   const prev = DEDUPE.get(key) ?? 0;
-  if (now - prev < DEDUPE_MS) return true;
+  if (now - prev < windowMs) return true;
   DEDUPE.set(key, now);
   return false;
-}
-
-function gaId(): string | undefined {
-  const id = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
-  return id && /^G-[A-Z0-9]+$/i.test(id) ? id : undefined;
-}
-
-function trackGa4(event: string, props?: TrackProps) {
-  if (typeof window === "undefined") return;
-  if (!gaId()) return;
-  if (GA4_BLOCKED_EVENTS.has(event)) return;
-  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof gtag !== "function") return;
-  const clean: Record<string, string | number | boolean> = {};
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v === undefined) continue;
-    if (GA4_BLOCKED_PROP.test(k)) continue;
-    if (typeof v === "string" && (v.includes("@") || v.length > 80)) continue;
-    clean[k] = v;
-  }
-  try {
-    gtag("event", event, clean);
-  } catch {
-    /* fail open */
-  }
 }
 
 export function track(
@@ -58,16 +46,17 @@ export function track(
 ) {
   if (typeof window === "undefined") return;
   const key = `${event}:${JSON.stringify(props || {})}`;
-  if (shouldDedupe(key)) return;
-  trackFirstParty(event, props as Record<string, string | number | boolean> | undefined);
+  if (shouldDedupe(key, event)) return;
+  trackFirstParty(event, props as Record<string, string | number | boolean> | undefined, {
+    ga4: false,
+  });
   if (opts?.ga4 === false) return;
-  trackGa4(event, props);
+  if (GA4_BLOCKED_EVENTS.has(event)) return;
+  trackGa4Event(event, props);
 }
 
 export function isGaConfigured(): boolean {
-  return Boolean(gaId());
+  return Boolean(getGaMeasurementId());
 }
 
-export function getGaMeasurementId(): string | undefined {
-  return gaId();
-}
+export { getGaMeasurementId };
