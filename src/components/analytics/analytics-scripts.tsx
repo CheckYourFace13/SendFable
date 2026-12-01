@@ -130,6 +130,9 @@ export function AnalyticsScripts() {
               var qs=kept.toString();
               var path=u.pathname+(qs?('?'+qs):'');
               var loc=u.origin+path;
+              var restore=u.pathname+u.search+u.hash;
+              var swapped=restore!==path;
+              if(swapped){ try{ history.replaceState(history.state,'',path);}catch(e){} }
               gtag('set',{page_location:loc,page_path:path,page_title:document.title.slice(0,120)});
               gtag('config','${id}',{
                 anonymize_ip:true,
@@ -137,6 +140,7 @@ export function AnalyticsScripts() {
                 page_location:loc,
                 page_path:path${debug ? ",\n                debug_mode:true" : ""}
               });
+              if(swapped){ setTimeout(function(){ try{ history.replaceState(history.state,'',restore);}catch(e){} },0); }
             })();
             window.__SF_GA_READY__ = true;
           `}</Script>
