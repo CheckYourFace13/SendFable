@@ -208,34 +208,6 @@ export function trackGa4Event(
 let lastGaPageKey = "";
 let lastGaPageAt = 0;
 
-/**
- * gtag often binds Measurement Protocol `dl` to document.location even when
- * page_location is passed. Briefly expose the sanitized path via history so
- * the collect hit cannot pick up tokens/emails from the real query string.
- */
-function withSanitizedHistory(page_path: string, run: () => void) {
-  const restorePath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  let swapped = false;
-  try {
-    if (restorePath !== page_path) {
-      window.history.replaceState(window.history.state, "", page_path);
-      swapped = true;
-    }
-    run();
-  } finally {
-    if (swapped) {
-      // Restore on next macrotask so the gtag transport can read the sanitized URL.
-      window.setTimeout(() => {
-        try {
-          window.history.replaceState(window.history.state, "", restorePath);
-        } catch {
-          /* ignore */
-        }
-      }, 0);
-    }
-  }
-}
-
 export function trackGa4PageView() {
   if (typeof window === "undefined") return;
   if (!isGaRuntimeAllowed()) return;
@@ -251,16 +223,18 @@ export function trackGa4PageView() {
   lastGaPageKey = key;
   lastGaPageAt = now;
   try {
-    withSanitizedHistory(page_path, () => {
-      window.gtag!("set", { page_location, page_path, page_title });
-      const payload: Record<string, string | boolean> = {
-        page_path,
-        page_location,
-        page_title,
-      };
-      if (isGaDebugEnabled()) payload.debug_mode = true;
-      window.gtag!("event", "page_view", payload);
-    });
+    // Send sanitized page_location/page_path. Never mutate history — auth routes
+    // need callbackUrl/token in the address bar. Enable GA4 Admin URL query
+    // redaction for email/token/callbackUrl because gtag may still bind `dl`
+    // to document.location on collect hits.
+    window.gtag("set", { page_location, page_path, page_title });
+    const payload: Record<string, string | boolean> = {
+      page_path,
+      page_location,
+      page_title,
+    };
+    if (isGaDebugEnabled()) payload.debug_mode = true;
+    window.gtag("event", "page_view", payload);
   } catch {
     /* fail open */
   }

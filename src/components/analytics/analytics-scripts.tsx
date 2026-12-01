@@ -4,9 +4,6 @@
  * Optional GA4 loader with a minimal analytics-consent gate.
  * Renders nothing when NEXT_PUBLIC_GA_MEASUREMENT_ID is unset or runtime-disallowed.
  * Pageviews are manual (send_page_view: false) to avoid SPA double-counting.
- *
- * Load order matters for privacy: sanitize the visible URL, inject gtag, config,
- * fire the first page_view, then restore the real query string.
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -84,15 +81,7 @@ function loadGtagOnce(measurementId: string): Promise<void> {
   }
 
   const { page_path, page_location } = sanitizePageForGa();
-  const restorePath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  const swapped = restorePath !== page_path;
-  if (swapped) {
-    try {
-      window.history.replaceState(window.history.state, "", page_path);
-    } catch {
-      /* ignore */
-    }
-  }
+  const page_title = document.title.slice(0, 120);
 
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
@@ -101,7 +90,6 @@ function loadGtagOnce(measurementId: string): Promise<void> {
     };
   }
 
-  const page_title = document.title.slice(0, 120);
   window.gtag("js", new Date());
   window.gtag("set", { page_location, page_path, page_title });
   window.gtag("config", measurementId, {
@@ -115,21 +103,6 @@ function loadGtagOnce(measurementId: string): Promise<void> {
   return new Promise((resolve) => {
     const finish = () => {
       window.__SF_GA_READY__ = true;
-      // First page_view while history still shows the sanitized URL.
-      try {
-        trackGa4PageView();
-      } catch {
-        /* ignore */
-      }
-      // Restore real query string after the collect beacon can bind clean dl.
-      window.setTimeout(() => {
-        if (!swapped) return;
-        try {
-          window.history.replaceState(window.history.state, "", restorePath);
-        } catch {
-          /* ignore */
-        }
-      }, 1500);
       resolve();
     };
 
