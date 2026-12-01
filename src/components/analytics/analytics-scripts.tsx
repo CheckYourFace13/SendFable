@@ -4,43 +4,31 @@
  * Optional GA4 loader with a minimal analytics-consent gate.
  * Renders nothing when NEXT_PUBLIC_GA_MEASUREMENT_ID is unset or runtime-disallowed.
  * Pageviews are manual (send_page_view: false) to avoid SPA double-counting.
+ *
+ * Load order matters for privacy: sanitize the visible URL, inject gtag, config,
+ * fire the first page_view, then restore the real query string.
  */
 
-import { Suspense, useCallback, useEffect, useState } from "react";
-import Script from "next/script";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   getGaMeasurementId,
   isGaDebugEnabled,
   isGaRuntimeAllowed,
   readAnalyticsConsent,
+  sanitizePageForGa,
   trackGa4PageView,
   writeAnalyticsConsent,
 } from "@/lib/ga4";
 
-function GaPageviews() {
+function GaPageviews({ ready }: { ready: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [armed, setArmed] = useState(false);
 
   useEffect(() => {
-    // Wait until gtag config has run.
-    const start = Date.now();
-    const t = window.setInterval(() => {
-      if (window.__SF_GA_READY__ && typeof window.gtag === "function") {
-        window.clearInterval(t);
-        setArmed(true);
-      } else if (Date.now() - start > 8000) {
-        window.clearInterval(t);
-      }
-    }, 50);
-    return () => window.clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    if (!armed) return;
+    if (!ready) return;
     trackGa4PageView();
-  }, [armed, pathname, searchParams]);
+  }, [ready, pathname, searchParams]);
 
   return null;
 }
@@ -81,15 +69,106 @@ function ConsentBanner({ onChoice }: { onChoice: (v: "granted" | "denied") => vo
   );
 }
 
+function loadGtagOnce(measurementId: string): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (window.__SF_GA_READY__ && typeof window.gtag === "function") {
+    return Promise.resolve();
+  }
+
+  const existing = document.querySelector<HTMLScriptElement>(
+    `script[data-sf-ga4="1"][src*="${measurementId}"]`
+  );
+  if (existing && window.gtag) {
+    window.__SF_GA_READY__ = true;
+    return Promise.resolve();
+  }
+
+  const { page_path, page_location } = sanitizePageForGa();
+  const restorePath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  const swapped = restorePath !== page_path;
+  if (swapped) {
+    try {
+      window.history.replaceState(window.history.state, "", page_path);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  window.dataLayer = window.dataLayer || [];
+  if (typeof window.gtag !== "function") {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer!.push(args);
+    };
+  }
+
+  const page_title = document.title.slice(0, 120);
+  window.gtag("js", new Date());
+  window.gtag("set", { page_location, page_path, page_title });
+  window.gtag("config", measurementId, {
+    anonymize_ip: true,
+    send_page_view: false,
+    page_location,
+    page_path,
+    ...(isGaDebugEnabled() ? { debug_mode: true } : {}),
+  });
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.__SF_GA_READY__ = true;
+      // First page_view while history still shows the sanitized URL.
+      try {
+        trackGa4PageView();
+      } catch {
+        /* ignore */
+      }
+      // Restore real query string after the collect beacon can bind clean dl.
+      window.setTimeout(() => {
+        if (!swapped) return;
+        try {
+          window.history.replaceState(window.history.state, "", restorePath);
+        } catch {
+          /* ignore */
+        }
+      }, 1500);
+      resolve();
+    };
+
+    if (existing) {
+      finish();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.dataset.sfGa4 = "1";
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+    script.onload = () => finish();
+    script.onerror = () => finish(); // fail open — app must keep working
+    document.head.appendChild(script);
+  });
+}
+
 export function AnalyticsScripts() {
   const id = getGaMeasurementId();
   const [consent, setConsent] = useState<"granted" | "denied" | null>(null);
   const [runtimeOk, setRuntimeOk] = useState(false);
+  const [gaReady, setGaReady] = useState(false);
+  const loading = useRef(false);
 
   useEffect(() => {
     setRuntimeOk(isGaRuntimeAllowed());
     setConsent(readAnalyticsConsent());
   }, []);
+
+  useEffect(() => {
+    if (!id || !runtimeOk || consent !== "granted" || loading.current) return;
+    loading.current = true;
+    void loadGtagOnce(id)
+      .then(() => setGaReady(true))
+      .catch(() => {
+        loading.current = false;
+      });
+  }, [id, runtimeOk, consent]);
 
   const onChoice = useCallback((v: "granted" | "denied") => {
     writeAnalyticsConsent(v);
@@ -100,54 +179,14 @@ export function AnalyticsScripts() {
 
   const showBanner = consent === null;
   const loadGa = consent === "granted";
-  const debug = isGaDebugEnabled();
 
   return (
     <>
       {showBanner ? <ConsentBanner onChoice={onChoice} /> : null}
       {loadGa ? (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
-            strategy="afterInteractive"
-          />
-          <Script id="sf-ga4" strategy="afterInteractive">{`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            window.gtag = gtag;
-            gtag('js', new Date());
-            (function(){
-              var SENS=/^(token|auth|session|session_id|sid|email|magic|callbackurl|callback_url|stripe|checkout_session|checkout_session_id|payment_intent|reset|invite|password|secret|key)$/i;
-              var KEEP={utm_source:1,utm_medium:1,utm_campaign:1,utm_content:1,utm_term:1,ref:1,from:1,migration_provider:1,business_type:1,source_page:1,plan:1,interval:1,promo:1,code:1};
-              var u=new URL(location.href), kept=new URLSearchParams();
-              u.searchParams.forEach(function(v,k){
-                if(SENS.test(k)) return;
-                var lk=k.toLowerCase();
-                if(!KEEP[lk]) return;
-                if(lk==='code' && !/^[A-Z0-9_-]{2,24}$/i.test(v)) return;
-                kept.set(k, String(v).slice(0,64));
-              });
-              var qs=kept.toString();
-              var path=u.pathname+(qs?('?'+qs):'');
-              var loc=u.origin+path;
-              var restore=u.pathname+u.search+u.hash;
-              var swapped=restore!==path;
-              if(swapped){ try{ history.replaceState(history.state,'',path);}catch(e){} }
-              gtag('set',{page_location:loc,page_path:path,page_title:document.title.slice(0,120)});
-              gtag('config','${id}',{
-                anonymize_ip:true,
-                send_page_view:false,
-                page_location:loc,
-                page_path:path${debug ? ",\n                debug_mode:true" : ""}
-              });
-              if(swapped){ setTimeout(function(){ try{ history.replaceState(history.state,'',restore);}catch(e){} },0); }
-            })();
-            window.__SF_GA_READY__ = true;
-          `}</Script>
-          <Suspense fallback={null}>
-            <GaPageviews />
-          </Suspense>
-        </>
+        <Suspense fallback={null}>
+          <GaPageviews ready={gaReady} />
+        </Suspense>
       ) : null}
     </>
   );
