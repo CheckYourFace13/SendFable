@@ -205,26 +205,26 @@ export function trackGa4Event(
   }
 }
 
+let lastGaPageKey = "";
+let lastGaPageAt = 0;
+
 export function trackGa4PageView() {
   if (typeof window === "undefined") return;
   if (!isGaRuntimeAllowed()) return;
   if (readAnalyticsConsent() !== "granted") return;
   if (!window.__SF_GA_READY__ || typeof window.gtag !== "function") return;
-  const id = getGaMeasurementId();
-  if (!id) return;
+  if (!getGaMeasurementId()) return;
   const { page_path, page_location } = sanitizePageForGa();
+  const page_title = document.title.slice(0, 120);
+  const key = `${page_path}|${page_title}`;
+  const now = Date.now();
+  // Ignore StrictMode/remount double-fires for the same route within a short window.
+  if (key === lastGaPageKey && now - lastGaPageAt < 800) return;
+  lastGaPageKey = key;
+  lastGaPageAt = now;
   try {
-    const page_title = document.title.slice(0, 120);
-    // gtag('set') so enhanced-measurement hits (scroll, etc.) also use sanitized dl.
+    // Prefer set + single event. Avoid re-config (can emit an extra page_view with raw dl).
     window.gtag("set", { page_location, page_path, page_title });
-    window.gtag("config", id, {
-      anonymize_ip: true,
-      send_page_view: false,
-      page_location,
-      page_path,
-      page_title,
-      ...(isGaDebugEnabled() ? { debug_mode: true } : {}),
-    });
     const payload: Record<string, string | boolean> = {
       page_path,
       page_location,

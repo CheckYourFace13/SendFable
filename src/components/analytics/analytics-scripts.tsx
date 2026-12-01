@@ -116,12 +116,28 @@ export function AnalyticsScripts() {
             function gtag(){dataLayer.push(arguments);}
             window.gtag = gtag;
             gtag('js', new Date());
-            // Initial config only — page_location is set per-route by trackGa4PageView
-            // so sensitive query params never become the default document location (dl).
-            gtag('config', '${id}', {
-              anonymize_ip: true,
-              send_page_view: false${debug ? ",\n              debug_mode: true" : ""}
-            });
+            (function(){
+              var SENS=/^(token|auth|session|session_id|sid|email|magic|callbackurl|callback_url|stripe|checkout_session|checkout_session_id|payment_intent|reset|invite|password|secret|key)$/i;
+              var KEEP={utm_source:1,utm_medium:1,utm_campaign:1,utm_content:1,utm_term:1,ref:1,from:1,migration_provider:1,business_type:1,source_page:1,plan:1,interval:1,promo:1,code:1};
+              var u=new URL(location.href), kept=new URLSearchParams();
+              u.searchParams.forEach(function(v,k){
+                if(SENS.test(k)) return;
+                var lk=k.toLowerCase();
+                if(!KEEP[lk]) return;
+                if(lk==='code' && !/^[A-Z0-9_-]{2,24}$/i.test(v)) return;
+                kept.set(k, String(v).slice(0,64));
+              });
+              var qs=kept.toString();
+              var path=u.pathname+(qs?('?'+qs):'');
+              var loc=u.origin+path;
+              gtag('set',{page_location:loc,page_path:path,page_title:document.title.slice(0,120)});
+              gtag('config','${id}',{
+                anonymize_ip:true,
+                send_page_view:false,
+                page_location:loc,
+                page_path:path${debug ? ",\n                debug_mode:true" : ""}
+              });
+            })();
             window.__SF_GA_READY__ = true;
           `}</Script>
           <Suspense fallback={null}>
