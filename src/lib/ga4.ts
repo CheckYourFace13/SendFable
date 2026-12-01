@@ -214,10 +214,21 @@ export function trackGa4PageView() {
   if (!id) return;
   const { page_path, page_location } = sanitizePageForGa();
   try {
+    const page_title = document.title.slice(0, 120);
+    // gtag('set') so enhanced-measurement hits (scroll, etc.) also use sanitized dl.
+    window.gtag("set", { page_location, page_path, page_title });
+    window.gtag("config", id, {
+      anonymize_ip: true,
+      send_page_view: false,
+      page_location,
+      page_path,
+      page_title,
+      ...(isGaDebugEnabled() ? { debug_mode: true } : {}),
+    });
     const payload: Record<string, string | boolean> = {
       page_path,
       page_location,
-      page_title: document.title.slice(0, 120),
+      page_title,
     };
     if (isGaDebugEnabled()) payload.debug_mode = true;
     window.gtag("event", "page_view", payload);

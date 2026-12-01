@@ -116,6 +116,8 @@ export function AnalyticsScripts() {
             function gtag(){dataLayer.push(arguments);}
             window.gtag = gtag;
             gtag('js', new Date());
+            // Initial config only — page_location is set per-route by trackGa4PageView
+            // so sensitive query params never become the default document location (dl).
             gtag('config', '${id}', {
               anonymize_ip: true,
               send_page_view: false${debug ? ",\n              debug_mode: true" : ""}

@@ -27,13 +27,15 @@ describe("ga4 helpers", () => {
 
   it("sanitizes sensitive query params but keeps UTMs and plan", () => {
     const { page_path, page_location } = sanitizePageForGa(
-      "https://sendfable.com/login?callbackUrl=%2Fapi%2Fsecret&token=abc&utm_source=google&plan=STARTER&interval=month&code=TEXT20"
+      "https://sendfable.com/login?callbackUrl=%2Fapi%2Fsecret&token=abc&email=a%40b.com&utm_source=google&plan=STARTER&interval=month&code=TEXT20"
     );
     assert.match(page_path, /utm_source=google/);
     assert.match(page_path, /plan=STARTER/);
     assert.match(page_path, /code=TEXT20/);
     assert.doesNotMatch(page_path, /token=/);
     assert.doesNotMatch(page_path, /callbackUrl=/i);
+    assert.doesNotMatch(page_path, /email=/i);
+    assert.doesNotMatch(page_location, /callbackUrl|token=|email=/i);
     assert.match(page_location, /^https:\/\/sendfable\.com\/login\?/);
   });
 });

@@ -22,7 +22,12 @@ describe("legal policy constants", () => {
 
   it("keeps policy bundle versions aligned", () => {
     assert.equal(CURRENT_POLICY_BUNDLE, "2026-09-21");
-    for (const v of Object.values(POLICY_VERSIONS)) {
+    for (const [key, v] of Object.entries(POLICY_VERSIONS)) {
+      // Cookies may ship disclosure updates (e.g. GA) without forcing a full policy re-accept.
+      if (key === "cookies") {
+        assert.match(v, /^\d{4}-\d{2}-\d{2}$/);
+        continue;
+      }
       assert.equal(v, CURRENT_POLICY_BUNDLE);
     }
   });
