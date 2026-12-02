@@ -153,6 +153,52 @@ else
   clear_alert campaign-late
 fi
 
+# 9. Memory pressure — alert on available RAM / active swap activity / OOM,
+# NOT on swap occupancy % alone (swap can sit filled with cold pages while healthy).
+AVAIL_MB=$(awk '/MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 0)
+# vmstat 1 2 → second sample si/so (KB/s)
+read -r SI SO < <(vmstat 1 2 2>/dev/null | awk 'NR==4 {print $7+0, $8+0}')
+SI=${SI:-0}
+SO=${SO:-0}
+if [ "${AVAIL_MB:-0}" -gt 0 ] && [ "$AVAIL_MB" -lt 256 ]; then
+  alert mem-available "Available RAM critically low (${AVAIL_MB} MB)" \
+    "MemAvailable is ${AVAIL_MB} MB. Investigate large builds or runaway processes before overnight hours."
+else
+  clear_alert mem-available
+fi
+if [ "$SI" -ge 1024 ] || [ "$SO" -ge 1024 ]; then
+  alert mem-swap-activity "Sustained swap activity (si=${SI} so=${SO} KB/s)" \
+    "vmstat shows active swap-in/out. This is real pressure, not mere swap occupancy."
+else
+  clear_alert mem-swap-activity
+fi
+OOM_HITS=$(journalctl -k --since '15 minutes ago' --no-pager 2>/dev/null | grep -ciE 'Out of memory|oom-kill|Killed process' || true)
+if [ "${OOM_HITS:-0}" -gt 0 ]; then
+  alert mem-oom "Kernel OOM event detected" \
+    "journalctl -k shows OOM activity in the last 15 minutes (${OOM_HITS} matching lines)."
+else
+  clear_alert mem-oom
+fi
+# Container restart surge (SendFable stack only) — RestartCount rising quickly is rare;
+# alert if any SF container is not running (already covered) or OOMKilled.
+for c in sendfable-app sendfable-worker; do
+  OOMK=$(docker inspect -f '{{.State.OOMKilled}}' "$c" 2>/dev/null || echo false)
+  if [ "$OOMK" = "true" ]; then
+    alert "oom-$c" "Container OOMKilled: $c" "Docker reports State.OOMKilled=true for $c."
+  else
+    clear_alert "oom-$c"
+  fi
+done
+LOAD1=$(awk '{printf "%d", $1}' /proc/loadavg 2>/dev/null || echo 0)
+CPUS=$(nproc 2>/dev/null || echo 1)
+# Alert only on severe load (> 3x cores), not routine spikes.
+if [ "${LOAD1:-0}" -gt $((CPUS * 3)) ]; then
+  alert load-spike "Load spike: load1=${LOAD1} (cpus=${CPUS})" \
+    "1-minute load is more than 3× CPU count. Check builds and runaway workers."
+else
+  clear_alert load-spike
+fi
+
 # Keep log bounded.
 if [ -f "$LOG" ] && [ "$(stat -c%s "$LOG")" -gt 5000000 ]; then
   tail -n 2000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
