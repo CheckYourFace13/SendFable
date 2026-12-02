@@ -341,6 +341,30 @@ export async function sendAcquisitionMessage(messageId: string): Promise<{
       });
       return { ok: false, reason: "duplicate_initial" };
     }
+
+    // Discovery is domain-keyed, so a root domain and one of its subdomains can
+    // become separate prospects with the same scraped mailbox. Never send two
+    // INITIAL messages to that recipient; a single bad mailbox would otherwise
+    // create duplicate bounces and overstate delivery risk.
+    const priorRecipientInitial = await prisma.acquisitionMessage.findFirst({
+      where: {
+        prospectId: { not: p.id },
+        step: "INITIAL",
+        id: { not: msg.id },
+        status: { in: ["SENT", "DELIVERED", "BOUNCED", "COMPLAINED"] },
+        prospect: {
+          contactEmail: { equals: p.contactEmail, mode: "insensitive" },
+        },
+      },
+      select: { id: true },
+    });
+    if (priorRecipientInitial) {
+      await prisma.acquisitionMessage.update({
+        where: { id: msg.id },
+        data: { status: "CANCELLED", error: "duplicate_initial_recipient" },
+      });
+      return { ok: false, reason: "duplicate_initial_recipient" };
+    }
   }
 
   if (!recoverySend) {
