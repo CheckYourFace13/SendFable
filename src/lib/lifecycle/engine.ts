@@ -9,6 +9,7 @@ import {
   type LifecycleTemplateId,
   type LifecycleUserSnapshot,
 } from "@/lib/lifecycle/types";
+import { firstBatchRank } from "@/lib/lifecycle/first-batch";
 import { renderLifecycleEmail } from "@/lib/lifecycle/templates";
 
 const TEMPLATE_PRIORITY: LifecycleTemplateId[] = [
@@ -250,11 +251,16 @@ export async function loadSendHistory(
   return { sentTemplateIds, lifecycleSendsLast5d, lifecycleSendsLast30d };
 }
 
-/** Priority sort for initial reactivation queue (highest intent first). */
+/**
+ * Priority sort for initial reactivation queue.
+ * Owner first-batch emails win, then template priority.
+ */
 export function sortReactivationQueue(
   decisions: LifecycleDecision[]
 ): LifecycleDecision[] {
   return [...decisions].sort((a, b) => {
+    const batch = firstBatchRank(a.email) - firstBatchRank(b.email);
+    if (batch !== 0) return batch;
     const ai = TEMPLATE_PRIORITY.indexOf(a.templateId);
     const bi = TEMPLATE_PRIORITY.indexOf(b.templateId);
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);

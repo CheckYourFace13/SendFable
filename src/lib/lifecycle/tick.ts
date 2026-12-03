@@ -8,6 +8,7 @@ import {
 import { decideLifecycleEmail, loadSendHistory, sortReactivationQueue } from "@/lib/lifecycle/engine";
 import { loadRealExternalRoster } from "@/lib/lifecycle/roster";
 import { sendLifecycleEmailToUser } from "@/lib/lifecycle/send";
+import { isFirstReactivationBatchEmail } from "@/lib/lifecycle/first-batch";
 import {
   LIFECYCLE_INITIAL_DAILY_CAP,
   type LifecycleDecision,
@@ -36,6 +37,8 @@ export async function runLifecycleTick(now = new Date()): Promise<LifecycleTickR
 
   const decisions: LifecycleDecision[] = [];
   for (const snap of roster) {
+    // Initial cohort only includes the owner-curated first batch (excludes Etsy/Heattok).
+    if (!isFirstReactivationBatchEmail(snap.email)) continue;
     const history = await loadSendHistory(snap.userId, now);
     const d = decideLifecycleEmail(snap, { now, ...history, isInitialCohort: true });
     if (!d.skip) decisions.push(d);

@@ -153,9 +153,28 @@ describe("lifecycle decide + stop", () => {
       s,
       "https://sendfable.com/api/lifecycle/unsubscribe?token=x"
     );
-    assert.match(html.html, /143 contacts/);
+    assert.match(html.subject, /143/);
+    assert.match(html.bodyText, /143/);
     assert.doesNotMatch(html.html, /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
     assert.equal(html.primaryCtaLabel, "Create your first campaign");
+    assert.equal(html.primaryCtaPath, "/campaigns/new");
+  });
+
+  it("mentions contact count when sender is unverified", () => {
+    const s = snap({
+      senderVerified: false,
+      contacts: 372,
+      subscribedContacts: 372,
+    });
+    const html = renderLifecycleEmail(
+      "sender_unverified",
+      s,
+      "https://sendfable.com/api/lifecycle/unsubscribe?token=x"
+    );
+    assert.match(html.subject, /372/);
+    assert.match(html.bodyText, /372 contacts/);
+    assert.equal(html.primaryCtaPath, "/settings/senders");
+    assert.equal(html.secondaryCtaLabel, null);
   });
 
   it("skips unsubscribed owners", () => {
