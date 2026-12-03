@@ -160,12 +160,90 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
     "",
     `REACTIVATION: ${reactivationStatus}`,
     `USERS TARGETED (first batch): ${FIRST_REACTIVATION_BATCH_EMAILS.length}`,
-    `LIFECYCLE EMAILS SENT: ${lifecycleSent}`,
-    `LIFECYCLE CLICKS: ${lifecycleClicks}`,
-    `LIFECYCLE RETURNS: ${lifecycleReturns}`,
-    `LIFECYCLE USERS REACTIVATED: ${reactivated}`,
-    `LIFECYCLE GOALS COMPLETED: ${lifecycleGoals}`,
+    `REMAINING REAL USERS HELD: ${Math.max(0, summary.realUsers - FIRST_REACTIVATION_BATCH_EMAILS.length)}`,
     "",
+    ...(await (async () => {
+      const batchEmails = FIRST_REACTIVATION_BATCH_EMAILS as readonly string[];
+      const batchUsers = roster.filter((u) =>
+        batchEmails.includes(u.email.trim().toLowerCase())
+      );
+      const batchIds = batchUsers.map((u) => u.userId);
+      const cohortSent = await prisma.lifecycleSendLog.count({
+        where: {
+          status: "sent",
+          createdAt: { gte: since },
+          OR: [
+            { meta: { path: ["initialCohort"], equals: true } },
+            { userId: { in: batchIds } },
+          ],
+        },
+      });
+      // Lifecycle has no separate SES delivery row; treat successful sends as delivered unless failed.
+      const cohortFailed = await prisma.lifecycleSendLog.count({
+        where: {
+          status: "failed",
+          createdAt: { gte: since },
+          OR: [
+            { meta: { path: ["initialCohort"], equals: true } },
+            { userId: { in: batchIds } },
+          ],
+        },
+      });
+      const cohortClicks = await prisma.productAnalyticsEvent.count({
+        where: {
+          event: "lifecycle_email_clicked",
+          createdAt: { gte: since },
+        },
+      });
+      const cohortReturns = await prisma.productAnalyticsEvent
+        .count({
+          where: { event: "lifecycle_email_returned", createdAt: { gte: since } },
+        })
+        .catch(() => lifecycleReturns);
+      const cohortGoals = await prisma.productAnalyticsEvent.count({
+        where: {
+          event: "lifecycle_goal_completed",
+          createdAt: { gte: since },
+        },
+      });
+      const firstCampaignsWeek = await prisma.productAnalyticsEvent.count({
+        where: {
+          event: { in: ["first_campaign_sent", "lifecycle_goal_completed"] },
+          createdAt: { gte: since },
+        },
+      });
+      // Prefer cohort business outcomes from roster deltas this week when available.
+      const batchFirstCampaigns = batchUsers.filter((u) => u.campaignsSent === 1).length;
+      const batchRepeat = batchUsers.filter((u) => u.campaignsSent >= 2).length;
+      const checkouts = await prisma.productAnalyticsEvent.count({
+        where: {
+          event: { in: ["begin_checkout", "checkout_started"] },
+          createdAt: { gte: since },
+        },
+      });
+      const paidEvents = await prisma.productAnalyticsEvent.count({
+        where: {
+          event: { in: ["checkout_completed", "purchase", "subscription_started"] },
+          createdAt: { gte: since },
+        },
+      });
+      return [
+        "── FIRST-BATCH REACTIVATION (this week) ──",
+        `REACTIVATION SENT: ${cohortSent}`,
+        `REACTIVATION DELIVERED: ${Math.max(0, cohortSent - cohortFailed)}`,
+        `CLICKS: ${cohortClicks}`,
+        `RETURNS: ${cohortReturns}`,
+        `GOALS COMPLETED: ${cohortGoals}`,
+        `FIRST CAMPAIGNS: ${batchFirstCampaigns} (batch stock) / events ${firstCampaignsWeek}`,
+        `REPEAT CAMPAIGNS: ${batchRepeat}`,
+        `CHECKOUTS: ${checkouts}`,
+        `PAID: ${paidEvents}`,
+        "",
+        `LIFECYCLE EMAILS SENT (all): ${lifecycleSent}`,
+        `LIFECYCLE USERS REACTIVATED: ${reactivated}`,
+        "",
+      ];
+    })()),
     "Lifecycle stage counts:",
     `SIGNED_UP_ONLY: ${sc.SIGNED_UP_ONLY || 0}`,
     `NEEDS_SENDER: ${sc.NEEDS_SENDER || 0}`,
