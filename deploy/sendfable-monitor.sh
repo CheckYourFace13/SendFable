@@ -153,47 +153,83 @@ else
   clear_alert campaign-late
 fi
 
-# 9. Memory pressure — alert on available RAM / active swap activity / OOM,
-# NOT on swap occupancy % alone (swap can sit filled with cold pages while healthy).
+# 9. Memory pressure — email only on real sustained pressure / OOM.
+# High swap occupancy alone is INFO (cold pages) and MUST NOT email.
 AVAIL_MB=$(awk '/MemAvailable:/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo 0)
-# vmstat 1 2 → second sample si/so (KB/s)
-read -r SI SO < <(vmstat 1 2 2>/dev/null | awk 'NR==4 {print $7+0, $8+0}')
-SI=${SI:-0}
-SO=${SO:-0}
+SW_USED_PCT=$(free -b | awk '/^Swap:/ { if ($2>0) printf "%d", ($3*100)/$2; else print 0 }')
+# Average si/so over 5 live samples (skip vmstat headers + first partial line).
+read -r SI_AVG SO_AVG HOT_SAMPLES < <(
+  vmstat 1 6 2>/dev/null | awk '
+    NR<=2 { next }
+    {
+      n++; si+=$7+0; so+=$8+0;
+      if (($7+0)>=256 || ($8+0)>=256) hot++
+    }
+    END {
+      if (n<1) { print 0,0,0; exit }
+      printf "%d %d %d\n", int(si/n), int(so/n), hot+0
+    }'
+)
+SI_AVG=${SI_AVG:-0}
+SO_AVG=${SO_AVG:-0}
+HOT_SAMPLES=${HOT_SAMPLES:-0}
+PSI_SOME10=$(awk '/^some/ { for(i=1;i<=NF;i++) if($i ~ /^avg10=/) { split($i,a,"="); print a[2] } }' /proc/pressure/memory 2>/dev/null || echo 0)
+PSI_FULL10=$(awk '/^full/ { for(i=1;i<=NF;i++) if($i ~ /^avg10=/) { split($i,a,"="); print a[2] } }' /proc/pressure/memory 2>/dev/null || echo 0)
+# Compare floats without bc: scale to milli-percent integers.
+PSI_SOME_M=$(awk -v v="${PSI_SOME10:-0}" 'BEGIN { printf "%d", v*1000 }')
+PSI_FULL_M=$(awk -v v="${PSI_FULL10:-0}" 'BEGIN { printf "%d", v*1000 }')
+log "mem-info avail_mb=${AVAIL_MB} swap_occ=${SW_USED_PCT}% si_avg=${SI_AVG} so_avg=${SO_AVG} hot=${HOT_SAMPLES}/5 psi_some10=${PSI_SOME10} psi_full10=${PSI_FULL10}"
+
+# CRITICAL: extremely low available RAM
 if [ "${AVAIL_MB:-0}" -gt 0 ] && [ "$AVAIL_MB" -lt 256 ]; then
-  alert mem-available "Available RAM critically low (${AVAIL_MB} MB)" \
+  alert mem-available "CRITICAL: available RAM ${AVAIL_MB} MB" \
     "MemAvailable is ${AVAIL_MB} MB. Investigate large builds or runaway processes before overnight hours."
+elif [ "${AVAIL_MB:-0}" -gt 0 ] && [ "$AVAIL_MB" -lt 512 ]; then
+  # WARNING band: low headroom but not emergency
+  alert mem-available-warn "WARNING: available RAM ${AVAIL_MB} MB" \
+    "MemAvailable is ${AVAIL_MB} MB (<512). Services may still be healthy; avoid overlapping heavy builds."
 else
   clear_alert mem-available
+  clear_alert mem-available-warn
 fi
-if [ "$SI" -ge 1024 ] || [ "$SO" -ge 1024 ]; then
-  alert mem-swap-activity "Sustained swap activity (si=${SI} so=${SO} KB/s)" \
-    "vmstat shows active swap-in/out. This is real pressure, not mere swap occupancy."
+
+# WARNING/CRITICAL: sustained swap activity across multiple samples (not one spike).
+# Require ≥3 of 5 samples hot OR average ≥512 KB/s, and not contradict healthy idle PSI+RAM.
+if { [ "$HOT_SAMPLES" -ge 3 ] || [ "$SI_AVG" -ge 512 ] || [ "$SO_AVG" -ge 512 ]; } \
+  && { [ "$AVAIL_MB" -lt 1024 ] || [ "$PSI_SOME_M" -ge 500 ]; }; then
+  alert mem-swap-activity "WARNING: sustained swap activity (si_avg=${SI_AVG} so_avg=${SO_AVG} KB/s)" \
+    "vmstat over 5s shows real pressure (hot_samples=${HOT_SAMPLES}/5). Not mere swap occupancy (${SW_USED_PCT}%)."
 else
   clear_alert mem-swap-activity
 fi
+
+# WARNING: elevated memory PSI with reduced headroom
+if [ "$PSI_SOME_M" -ge 2000 ] && [ "$AVAIL_MB" -lt 1024 ]; then
+  alert mem-psi "WARNING: elevated memory PSI (some.avg10=${PSI_SOME10})" \
+    "Memory PSI some.avg10=${PSI_SOME10} full.avg10=${PSI_FULL10} with avail=${AVAIL_MB} MB."
+else
+  clear_alert mem-psi
+fi
+
 OOM_HITS=$(journalctl -k --since '15 minutes ago' --no-pager 2>/dev/null | grep -ciE 'Out of memory|oom-kill|Killed process' || true)
 if [ "${OOM_HITS:-0}" -gt 0 ]; then
-  alert mem-oom "Kernel OOM event detected" \
+  alert mem-oom "CRITICAL: kernel OOM event detected" \
     "journalctl -k shows OOM activity in the last 15 minutes (${OOM_HITS} matching lines)."
 else
   clear_alert mem-oom
 fi
-# Container restart surge (SendFable stack only) — RestartCount rising quickly is rare;
-# alert if any SF container is not running (already covered) or OOMKilled.
 for c in sendfable-app sendfable-worker; do
   OOMK=$(docker inspect -f '{{.State.OOMKilled}}' "$c" 2>/dev/null || echo false)
   if [ "$OOMK" = "true" ]; then
-    alert "oom-$c" "Container OOMKilled: $c" "Docker reports State.OOMKilled=true for $c."
+    alert "oom-$c" "CRITICAL: container OOMKilled: $c" "Docker reports State.OOMKilled=true for $c."
   else
     clear_alert "oom-$c"
   fi
 done
 LOAD1=$(awk '{printf "%d", $1}' /proc/loadavg 2>/dev/null || echo 0)
 CPUS=$(nproc 2>/dev/null || echo 1)
-# Alert only on severe load (> 3x cores), not routine spikes.
 if [ "${LOAD1:-0}" -gt $((CPUS * 3)) ]; then
-  alert load-spike "Load spike: load1=${LOAD1} (cpus=${CPUS})" \
+  alert load-spike "WARNING: load spike load1=${LOAD1} (cpus=${CPUS})" \
     "1-minute load is more than 3× CPU count. Check builds and runaway workers."
 else
   clear_alert load-spike
