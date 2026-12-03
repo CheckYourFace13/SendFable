@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { assessSubjectLine } from "@/lib/tools/subject-line";
 
 export function SubjectLineTester() {
   const [subject, setSubject] = useState("");
   const result = assessSubjectLine(subject);
+  const hasInput = subject.trim().length > 0;
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-8">
@@ -46,6 +48,16 @@ export function SubjectLineTester() {
               ))}
             </ul>
           </>
+        )}
+        {hasInput && (
+          <p className="mt-8">
+            <Link
+              href={`/signup?utm_source=tool&utm_medium=subject_line_tester&utm_content=use_subject`}
+              className="inline-flex min-h-11 items-center font-semibold text-coral hover:underline"
+            >
+              Use this subject in a campaign
+            </Link>
+          </p>
         )}
       </div>
     </div>

@@ -24,6 +24,7 @@ const OSM_CATEGORY_QUERIES: Array<{
   { category: "brewery", filter: '["craft"="brewery"]' },
   { category: "brewery", filter: '["industrial"="brewery"]' },
   { category: "taproom", filter: '["amenity"="bar"]["microbrewery"="yes"]' },
+  { category: "bar", filter: '["amenity"="bar"]' },
   { category: "salon", filter: '["shop"="hairdresser"]' },
   { category: "salon", filter: '["shop"="beauty"]' },
   { category: "fitness", filter: '["leisure"="fitness_centre"]' },

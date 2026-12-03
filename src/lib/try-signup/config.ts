@@ -175,7 +175,7 @@ export function categoryToTryType(category?: string | null): TryBusinessType {
   const c = (category || "").toLowerCase();
   if (c.includes("band") || c.includes("music") || c.includes("venue")) return "band";
   if (c === "restaurant" || c === "cafe" || c === "bakery") return "restaurant";
-  if (c === "brewery" || c === "taproom") return "brewery";
+  if (c === "brewery" || c === "taproom" || c === "bar") return "brewery";
   if (c === "contractor") return "contractor";
   if (c === "retail") return "retail";
   if (c === "events" || c === "local_events") return "local";

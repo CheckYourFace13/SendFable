@@ -13,12 +13,25 @@ import {
 import { ACQUISITION_PREFERRED_FROM } from "@/lib/acquisition/flags";
 
 describe("utility signup email", () => {
-  it("uses concrete utility subjects by business type", () => {
-    assert.equal(utilityEmailCopy("band").subject, "Put your fan signup on your website");
-    assert.equal(utilityEmailCopy("restaurant").subject, "Put your email signup on your website");
-    assert.equal(utilityEmailCopy("brewery").subject, "Put your taproom signup on your website");
-    assert.equal(utilityEmailCopy("contractor").subject, "Put a customer signup on your website");
-    assert.equal(utilityEmailCopy("retail").subject, "Put your customer signup on your website");
+  it("uses four differentiated outreach angles", () => {
+    assert.equal(utilityEmailCopy("restaurant").angle, "website_signup");
+    assert.equal(utilityEmailCopy("restaurant").subject, "Put a signup on your website");
+    assert.equal(utilityEmailCopy("band").angle, "event_promo");
+    assert.equal(utilityEmailCopy("band").subject, "Collect signups for your next event");
+    assert.equal(
+      utilityEmailCopy("retail", {
+        claim: "I noticed your Mailchimp signup form.",
+        evidence: "mailchimp embed",
+      }).angle,
+      "migration"
+    );
+    assert.equal(
+      utilityEmailCopy("cafe", {
+        claim: "I noticed you already have a newsletter signup on your site.",
+        evidence: "newsletter form",
+      }).angle,
+      "newsletter"
+    );
   });
 
   it("greets without a business name", () => {
@@ -44,7 +57,7 @@ describe("utility signup email", () => {
     assert.ok(coreMarketingWordCount(mail.copy) >= 40);
     assert.ok(coreMarketingWordCount(mail.copy) <= 65);
     assert.equal(UTILITY_EMAIL_CTA, "Try it on your website");
-    assert.match(mail.html, /Put a fan signup right on your website/);
+    assert.match(mail.html, /Put an event signup right on your website/);
     assert.match(mail.html, /KarPool Band/);
     assert.match(mail.html, /Get show dates &amp; band news/);
     assert.match(mail.html, /yoursite.com/);
@@ -87,7 +100,7 @@ describe("utility signup email", () => {
       },
       { unsubUrl: "https://sendfable.com/u", copyVersion: "utility_signup" }
     );
-    assert.equal(built.subject, "Put your fan signup on your website");
+    assert.equal(built.subject, "Collect signups for your next event");
     assert.match(built.bodyText, /Send now or schedule it/);
     assert.match(built.bodyText, /Try it on your website/);
     assert.doesNotMatch(built.bodyText, /Hi KarPool Band/);

@@ -138,7 +138,12 @@ export async function draftMessageForProspect(
   } else {
     built = buildFollowUp2(
       { firstName: p.firstName, businessName: p.businessName },
-      { unsubUrl: unsub }
+      {
+        unsubUrl: unsub,
+        landingPath: ctaPath,
+        copyVersion: copyVersion || "v1a",
+        ctaUrl: "ACQ_CTA_PLACEHOLDER",
+      }
     );
   }
 
@@ -153,7 +158,10 @@ export async function draftMessageForProspect(
     dryRun: opts?.dryRun ?? false,
     copyVersion: copyVersion || null,
     openerType: step === "INITIAL" ? openerType : null,
-    ctaPath: step === "INITIAL" || step === "FOLLOW_UP_1" ? ctaPath : null,
+    ctaPath:
+      step === "INITIAL" || step === "FOLLOW_UP_1" || step === "FOLLOW_UP_2"
+        ? ctaPath
+        : null,
   };
 
   let messageId: string;
@@ -175,7 +183,7 @@ export async function draftMessageForProspect(
   }
 
   if (
-    (step === "INITIAL" || step === "FOLLOW_UP_1") &&
+    (step === "INITIAL" || step === "FOLLOW_UP_1" || step === "FOLLOW_UP_2") &&
     built.bodyText.includes("ACQ_CTA_PLACEHOLDER")
   ) {
     const cta = await clickUrlFor(messageId, ctaPath, copyVersion || "v1a");

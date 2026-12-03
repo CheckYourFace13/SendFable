@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { checkSpamCopy } from "@/lib/tools/spam-check";
 
@@ -101,6 +102,16 @@ export function SpamWordChecker() {
             ))}
           </ul>
         </section>
+        {(subject.trim() || body.trim()) && (
+          <p>
+            <Link
+              href="/signup?utm_source=tool&utm_medium=spam_checker&utm_content=build_email"
+              className="inline-flex min-h-11 items-center font-semibold text-coral hover:underline"
+            >
+              Build the email
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

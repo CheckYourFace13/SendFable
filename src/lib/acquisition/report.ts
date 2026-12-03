@@ -393,12 +393,21 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
       status: { in: ["SENT", "DELIVERED", "BOUNCED", "COMPLAINED"] },
     },
   });
+  const followUps = await prisma.acquisitionMessage.count({
+    where: {
+      step: { in: ["FOLLOW_UP_1", "FOLLOW_UP_2"] },
+      dryRun: false,
+      sentAt: { gte: since },
+      status: { in: ["SENT", "DELIVERED", "BOUNCED", "COMPLAINED"] },
+    },
+  });
   const delivered = await prisma.acquisitionMessage.count({
     where: { dryRun: false, deliveredAt: { gte: since } },
   });
-  const bounced = await prisma.acquisitionMessage.count({
-    where: { dryRun: false, bounceAt: { gte: since } },
+  const hardBounces = await prisma.acquisitionMessage.count({
+    where: { dryRun: false, bounceAt: { gte: since }, status: "BOUNCED" },
   });
+  const bounced = hardBounces;
   const unsubscribed = await prisma.acquisitionProspect.count({
     where: { status: "UNSUBSCRIBED", updatedAt: { gte: since } },
   });
@@ -476,40 +485,62 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
     bottleneck = `First Send→Paid (0 paid after ${firstSends} first sends).`;
   }
 
+  const bouncePct = rates7.sent > 0 ? ((rates7.bounceRate * 100).toFixed(2)) : "n/a";
+
   const lines = [
-    `SendFable Weekly Acquisition — ${rangeLabel} (America/Chicago)`,
+    `SendFable Weekly Growth — ${rangeLabel} (America/Chicago)`,
     weekendNote,
     "",
+    "── ACQUISITION ──",
     `NEW PROSPECTS DISCOVERED: ${discovered}`,
-    `QUALIFIED: ${qualified}`,
-    `NEW OUTREACH: ${newOutreach}`,
+    `PROSPECTS APPROVED / QUALIFIED: ${qualified}`,
+    `INITIAL OUTREACH: ${newOutreach}`,
+    `FOLLOW-UPS: ${followUps}`,
     `DELIVERED: ${delivered}`,
-    `BOUNCED: ${bounced}`,
-    `UNSUBSCRIBED: ${unsubscribed}`,
+    `HARD BOUNCES: ${hardBounces}`,
+    `BOUNCE RATE (7d): ${bouncePct}%`,
+    `UNSUBS: ${unsubscribed}`,
     `CLICKS: ${clicks}`,
     `REPLIES: ${replies}`,
     `POSITIVE REPLIES: ${positive}`,
-    `TRY PAGE VISITS: ${tryVisits}`,
+    `TRY VISITS: ${tryVisits}`,
     `DEMO COMPLETIONS: ${demoCompletions}`,
     `MAKE LIVE CLICKS: ${makeLive}`,
     `SIGNUPS: ${signups}`,
     `REAL SIGNUP TOOLS CREATED: ${realTools}`,
     `FIRST SENDS: ${firstSends}`,
-    `PAID CUSTOMERS: ${paid}`,
+    `PAID CUSTOMERS (acq-attributed): ${paid}`,
     "",
     `Beginning sendable inventory (approx): ${beginningSendable}`,
     `Ending sendable inventory: ${inventory.sendableInventory}`,
     `Current acquisition stage: ${stageCaps.stage}`,
-    `Base cap (new/day): ${baseCaps.newPerDay}`,
-    `Effective cap (new/day): ${stageCaps.newPerDay}`,
+    `Daily new-prospect cap: ${stageCaps.newPerDay}`,
+    `Next stage cap: ${stageCaps.stage < 4 ? capsForStage(stageCaps.stage + 1).newPerDay : "MAX"}`,
     `Safety/backoff: ${paused.paused ? `PAUSED (${paused.reason || "—"})` : softBackoffActive ? "SOFT BACKOFF ACTIVE" : "INACTIVE"}`,
-    `7D safety: ${rates7.sent} sends, ${rates7.unsubscribed} unsubs, ${rates7.bounced} bounces`,
+    `7D safety: ${rates7.sent} sends, ${rates7.unsubscribed} unsubs, ${rates7.bounced} bounces, ${rates7.complained} complaints`,
     "",
     ...(await (async () => {
       const { getAcquisitionOperationalState, recoveryStatsSince, RECOVERY_NEW_PER_DAY } =
         await import("@/lib/acquisition/recovery");
+      const { canRampGiven, engagementEvidenceOverDays } = await import(
+        "@/lib/acquisition/ramp"
+      );
       const op = await getAcquisitionOperationalState();
       const rec = await recoveryStatsSince(since);
+      const engagement = await engagementEvidenceOverDays(7).catch(() => ({
+        ok: false,
+        reason: "engagement_unknown",
+      }));
+      const rampPreview = canRampGiven({
+        autoRamp: acquisitionAutoRamp(),
+        stage: stageCaps.stage,
+        businessDaysInStage: 3,
+        sent: rates7.sent,
+        bounceRate: rates7.bounceRate,
+        complaintRate: rates7.complaintRate,
+        unsubRate: rates7.unsubRate,
+        engagementOk: engagement.ok,
+      });
       const resumed =
         op.state === "HEALTHY" &&
         (await prisma.acquisitionEvent.count({
@@ -518,6 +549,14 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
             createdAt: { gte: since },
           },
         })) > 0;
+      const nextAuto =
+        op.state === "RECOVERY"
+          ? `Stay in RECOVERY at ${RECOVERY_NEW_PER_DAY} new INITIAL/day until 7d rates clear hard-pause criteria.`
+          : op.state === "HARD_PAUSED"
+            ? `Remain HARD_PAUSED (${op.why}). No volume increase.`
+            : rampPreview.eligible
+              ? `Eligible to auto-ramp Stage ${stageCaps.stage} → ${Math.min(4, stageCaps.stage + 1)} on next healthy tick.`
+              : `Hold Stage ${stageCaps.stage} (${stageCaps.newPerDay}/day). Next gate: ${rampPreview.reason}.`;
       return [
         `ACQUISITION STATE: ${op.state}`,
         `STATE WHY: ${op.why}`,
@@ -527,17 +566,26 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
         `RECOVERY BOUNCES (week): ${rec.bounces}`,
         `ROLLING BOUNCE RATE (7d): ${(rates7.bounceRate * 100).toFixed(2)}%`,
         `NORMAL ACQUISITION AUTO-RESUMED THIS WEEK: ${resumed ? "YES" : "NO"}`,
+        `NEXT AUTOMATIC STAGE ACTION: ${nextAuto}`,
         "",
       ];
     })()),
     "FUNNEL",
+    `visitor → demo → signup → activation → first send → repeat send → paid`,
     `Delivered → Click → Try → Signup → First Send → Paid`,
     `${delivered} → ${clicks} (${clickPct}%) → ${tryVisits} (${tryPct}%) → ${signups} (${signupPct}%) → ${firstSends} (${firstPct}%) → ${paid} (${paidPct}%)`,
     "",
     `BIGGEST BOTTLENECK: ${bottleneck}`,
     "",
-    "SYSTEM ACTION THIS WEEK:",
-    "(filled by operator notes / deploy changelog when present)",
+    `NEXT AUTOMATIC ACTION: ${
+      softBackoffActive && !paused.paused
+        ? "Soft backoff active — hold or demote stage; do not raise volume."
+        : paused.paused
+          ? "Respect pause/recovery rules; auto-resume only when rates clear."
+          : clicks === 0 && delivered > 0
+            ? "Keep utility-first /try/signup-tool outreach; improve click→try before raising caps."
+            : "Continue staged growth under current caps; auto-ramp only with healthy delivery + engagement."
+    }`,
     "",
     "OWNER ACTION: NONE unless genuinely needed",
   ];
@@ -556,7 +604,7 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
   const body = lines.join("\n");
 
   return {
-    subject: `SendFable Weekly Acquisition — ${rangeLabel}`,
+    subject: `SendFable Weekly Growth — ${rangeLabel}`,
     body,
     rangeLabel,
   };

@@ -111,8 +111,11 @@ export function SendTimePlanner() {
         </p>
         <p className="text-sm text-ink/60">{plan.timezoneNote}</p>
         <p>
-          <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-coral hover:underline">
-            Start free with SendFable
+          <Link
+            href="/signup?utm_source=tool&utm_medium=send_time_planner&utm_content=schedule"
+            className="inline-flex min-h-11 items-center font-semibold text-coral hover:underline"
+          >
+            Schedule this in SendFable
           </Link>
         </p>
       </div>

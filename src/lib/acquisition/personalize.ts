@@ -1,6 +1,8 @@
 /**
- * Controlled Casey copy versions — Autopilot pitch is primary.
- * Casey is the intentional SendFable outreach persona.
+ * Controlled Casey copy versions.
+ * Live cold path: utility_signup → /try/signup-tool (4 outreach angles).
+ * Sequence hard-stop: INITIAL → FOLLOW_UP_1 → FOLLOW_UP_2.
+ * Archived Autopilot v1a/v1b/v2a remain for historical cohorts only.
  */
 
 import { PLANS } from "@/lib/plans";
@@ -98,6 +100,8 @@ export function buildInitialEmail(
       businessName: biz,
       firstName: input.firstName,
       category: input.category,
+      claim: input.claim,
+      evidence: input.evidence,
       ctaUrl: cta,
       unsubUrl: opts.unsubUrl,
     });
@@ -224,9 +228,46 @@ export function buildFollowUp1(
 
 export function buildFollowUp2(
   input: { firstName?: string | null; businessName?: string | null },
-  opts: { unsubUrl: string; siteUrl?: string }
+  opts: {
+    unsubUrl: string;
+    siteUrl?: string;
+    ctaUrl?: string;
+    landingPath?: string;
+    copyVersion?: string;
+  }
 ): BuiltOutreach {
   const site = opts.siteUrl || "https://sendfable.com";
+  const version = opts.copyVersion || DEFAULT_COPY_VERSION;
+  const path =
+    opts.landingPath ||
+    (version === UTILITY_SIGNUP_COPY_VERSION
+      ? UTILITY_SIGNUP_LANDING
+      : ACQUISITION_AUTOPILOT_LANDING);
+  const cta =
+    opts.ctaUrl ||
+    `${site}${path.startsWith("/") ? path : `/${path}`}?utm_source=casey&utm_medium=email&utm_campaign=acquisition_fu2&utm_content=${version}`;
+
+  if (version === UTILITY_SIGNUP_COPY_VERSION) {
+    const body = [
+      greeting(input.firstName, input.businessName),
+      "",
+      "Last note from me.",
+      "",
+      "If you want a simple signup form for your website — free to try, no account required for the demo — it's here:",
+      cta,
+      "",
+      "Thanks,",
+      "Casey",
+      "",
+      `If you'd rather not hear from me again, reply "no thanks" or unsubscribe: ${opts.unsubUrl}`,
+    ].join("\n");
+    return {
+      subject: "Last note — website signup tool",
+      bodyText: body,
+      opener: "follow_up_2",
+    };
+  }
+
   const body = [
     greeting(input.firstName, input.businessName),
     "",

@@ -1,4 +1,8 @@
 import { acquisitionPhysicalAddress } from "@/lib/acquisition/flags";
+import {
+  selectOutreachAngle,
+  type OutreachAngle,
+} from "@/lib/acquisition/outreach-angles";
 import { PLANS } from "@/lib/plans";
 import { categoryToTryType, trySiteChrome, type TryBusinessType } from "@/lib/try-signup/config";
 
@@ -12,6 +16,7 @@ export type UtilityEmailCopy = {
   audienceSecondary: string;
   formHeadline: string;
   buttonLabel: string;
+  angle: OutreachAngle;
 };
 
 function esc(s: string): string {
@@ -22,19 +27,13 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function utilityEmailCopy(category?: string | null): UtilityEmailCopy {
-  return copyForType(categoryToTryType(category));
-}
-
-function copyForType(type: TryBusinessType): UtilityEmailCopy {
+/** Preview chrome labels by business type (not separate cold-email variants). */
+function previewChrome(type: TryBusinessType): Pick<
+  UtilityEmailCopy,
+  "audiencePrimary" | "audienceSecondary" | "formHeadline" | "buttonLabel"
+> {
   if (type === "band") {
     return {
-      subject: "Put your fan signup on your website",
-      headline: "Put a fan signup right on your website.",
-      body: [
-        "Fans join one audience. Venues can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Fans",
       audienceSecondary: "Venues",
       formHeadline: "Join the fan list",
@@ -43,12 +42,6 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
   }
   if (type === "restaurant") {
     return {
-      subject: "Put your email signup on your website",
-      headline: "Put a signup right on your website.",
-      body: [
-        "Customers join one audience. Private events can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Customers",
       audienceSecondary: "Private Events",
       formHeadline: "Get the specials",
@@ -57,12 +50,6 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
   }
   if (type === "brewery") {
     return {
-      subject: "Put your taproom signup on your website",
-      headline: "Put a taproom signup right on your website.",
-      body: [
-        "Taproom guests join one audience. Releases can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Taproom",
       audienceSecondary: "Beer Releases",
       formHeadline: "Get release notes",
@@ -71,12 +58,6 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
   }
   if (type === "contractor") {
     return {
-      subject: "Put a customer signup on your website",
-      headline: "Put a signup right on your website.",
-      body: [
-        "Customers join one audience. Leads can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Customers",
       audienceSecondary: "Leads",
       formHeadline: "Request a reminder",
@@ -85,12 +66,6 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
   }
   if (type === "retail") {
     return {
-      subject: "Put your customer signup on your website",
-      headline: "Put a signup right on your website.",
-      body: [
-        "Customers join one audience. VIPs can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Customers",
       audienceSecondary: "VIP",
       formHeadline: "Get new arrivals",
@@ -99,12 +74,6 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
   }
   if (type === "local") {
     return {
-      subject: "Put your attendee signup on your website",
-      headline: "Put a signup right on your website.",
-      body: [
-        "Attendees join one audience. Partners can have another. Your contacts stay yours.",
-        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-      ],
       audiencePrimary: "Attendees",
       audienceSecondary: "Partners",
       formHeadline: "Stay in the loop",
@@ -112,17 +81,73 @@ function copyForType(type: TryBusinessType): UtilityEmailCopy {
     };
   }
   return {
-    subject: "Put your signup on your website",
-    headline: "Put a signup right on your website.",
-    body: [
-      "People join one audience. Another group can have its own. Your contacts stay yours.",
-      "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
-    ],
     audiencePrimary: "Customers",
     audienceSecondary: "Leads",
     formHeadline: "Join the list",
     buttonLabel: "Join",
   };
+}
+
+function angleCopy(
+  angle: OutreachAngle,
+  chrome: ReturnType<typeof previewChrome>
+): Pick<UtilityEmailCopy, "subject" | "headline" | "body"> {
+  if (angle === "newsletter") {
+    return {
+      subject: "A simpler signup for your list",
+      headline: "Keep growing your list — with a cleaner signup on your site.",
+      body: [
+        `${chrome.audiencePrimary} join one audience. ${chrome.audienceSecondary} can have another. Your contacts stay yours.`,
+        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
+      ],
+    };
+  }
+  if (angle === "event_promo") {
+    return {
+      subject: "Collect signups for your next event",
+      headline: "Put an event signup right on your website.",
+      body: [
+        `${chrome.audiencePrimary} join one audience. ${chrome.audienceSecondary} can have another. Your contacts stay yours.`,
+        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
+      ],
+    };
+  }
+  if (angle === "migration") {
+    return {
+      subject: "Bring your list. Keep moving.",
+      headline: "Bring your list over — then put a fresh signup on your site.",
+      body: [
+        "Import what you already have. New people join from your website. Your contacts stay yours.",
+        "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
+      ],
+    };
+  }
+  // website_signup (A) — default utility-first hook
+  return {
+    subject: "Put a signup on your website",
+    headline: "Put a signup right on your website.",
+    body: [
+      `${chrome.audiencePrimary} join one audience. ${chrome.audienceSecondary} can have another. Your contacts stay yours.`,
+      "Later, SendFable can turn your content into campaigns. Nothing sends unless you choose Send now or schedule it.",
+    ],
+  };
+}
+
+export function utilityEmailCopy(
+  category?: string | null,
+  opts?: { claim?: string | null; evidence?: string | null; angle?: OutreachAngle }
+): UtilityEmailCopy {
+  const type = categoryToTryType(category);
+  const chrome = previewChrome(type);
+  const angle =
+    opts?.angle ||
+    selectOutreachAngle({
+      category,
+      claim: opts?.claim,
+      evidence: opts?.evidence,
+    });
+  const lead = angleCopy(angle, chrome);
+  return { ...chrome, ...lead, angle };
 }
 
 export function greeting(firstName?: string | null): string {
@@ -186,10 +211,17 @@ export function renderUtilitySignupEmail(opts: {
   businessName: string;
   firstName?: string | null;
   category?: string | null;
+  claim?: string | null;
+  evidence?: string | null;
+  angle?: OutreachAngle;
   ctaUrl: string;
   unsubUrl: string;
 }): { subject: string; html: string; text: string; copy: UtilityEmailCopy } {
-  const copy = utilityEmailCopy(opts.category);
+  const copy = utilityEmailCopy(opts.category, {
+    claim: opts.claim,
+    evidence: opts.evidence,
+    angle: opts.angle,
+  });
   const hello = greeting(opts.firstName);
   const chrome = trySiteChrome(categoryToTryType(opts.category), opts.businessName);
   const text = [

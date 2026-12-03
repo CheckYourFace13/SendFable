@@ -13,12 +13,16 @@ export const ACQUISITION_FLAG_DEFAULTS = {
 
 export type AcquisitionBoolFlag = keyof typeof ACQUISITION_FLAG_DEFAULTS;
 
-/** Stage caps: new/day, total/day. Stage 4 is hard ceiling. */
+/**
+ * Staged growth caps (new INITIAL/day, total including follow-ups/day).
+ * Promote/demote automatically from measured delivery + engagement health.
+ * Stage 4 is the hard ceiling — never jump volume past this without evidence.
+ */
 export const ACQUISITION_RAMP_STAGES: Record<number, { newPerDay: number; totalPerDay: number }> = {
   1: { newPerDay: 5, totalPerDay: 10 },
   2: { newPerDay: 10, totalPerDay: 20 },
-  3: { newPerDay: 20, totalPerDay: 35 },
-  4: { newPerDay: 30, totalPerDay: 50 },
+  3: { newPerDay: 15, totalPerDay: 30 },
+  4: { newPerDay: 20, totalPerDay: 40 },
 };
 
 export const ACQUISITION_MAX_STAGE = 4;

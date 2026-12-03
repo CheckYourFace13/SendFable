@@ -61,6 +61,41 @@ async function ensureControl() {
   });
 }
 
+/** Clicks / try visits / matched signups in the window — gate for Stage 4. */
+export async function engagementEvidenceOverDays(days: number): Promise<{
+  ok: boolean;
+  reason: string;
+  clicks: number;
+  tryVisits: number;
+  signups: number;
+}> {
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const [clicks, tryVisits, signups] = await Promise.all([
+    prisma.acquisitionMessage.count({
+      where: { dryRun: false, clickedAt: { gte: since } },
+    }),
+    prisma.acquisitionEvent.count({
+      where: { type: "try_page_view", createdAt: { gte: since } },
+    }),
+    prisma.acquisitionEvent.count({
+      where: {
+        type: { in: ["signup_matched", "signup_completed"] },
+        createdAt: { gte: since },
+      },
+    }),
+  ]);
+  if (clicks >= 2 || tryVisits >= 1 || signups >= 1) {
+    return { ok: true, reason: "engagement_ok", clicks, tryVisits, signups };
+  }
+  return {
+    ok: false,
+    reason: "need_click_or_signup_evidence",
+    clicks,
+    tryVisits,
+    signups,
+  };
+}
+
 export async function ratesOverDays(days: number): Promise<SafetyRates> {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const msgs = await prisma.acquisitionMessage.findMany({
@@ -470,7 +505,21 @@ export async function evaluateAutoRamp(now = new Date()): Promise<RampEval> {
     };
   }
 
+  // Stage 4 (20/day) requires real engagement evidence, not delivery health alone.
   const next = stage + 1;
+  if (next >= ACQUISITION_MAX_STAGE) {
+    const engagement = await engagementEvidenceOverDays(7);
+    if (!engagement.ok) {
+      return {
+        stage,
+        eligible: false,
+        reason: engagement.reason,
+        nextStage: next,
+        businessDaysInStage: bizDays,
+        rates,
+      };
+    }
+  }
   await prisma.acquisitionPipelineControl.update({
     where: { id: "default" },
     data: { rampStage: next, stageEnteredAt: now, lastRampEvalAt: now },
@@ -508,6 +557,8 @@ export function canRampGiven(opts: {
   bounceRate: number;
   complaintRate: number;
   unsubRate: number;
+  /** Required when promoting into Stage 4. */
+  engagementOk?: boolean;
 }): { eligible: boolean; reason: string } {
   if (!opts.autoRamp) return { eligible: false, reason: "auto_ramp_disabled" };
   if (opts.stage >= ACQUISITION_MAX_STAGE) return { eligible: false, reason: "max_stage" };
@@ -518,6 +569,9 @@ export function canRampGiven(opts: {
   if (opts.complaintRate >= RAMP_COMPLAINT_MAX) return { eligible: false, reason: "complaint" };
   if (opts.bounceRate >= RAMP_BOUNCE_MAX || opts.unsubRate >= RAMP_UNSUB_MAX) {
     return { eligible: false, reason: "health_gate" };
+  }
+  if (opts.stage + 1 >= ACQUISITION_MAX_STAGE && opts.engagementOk === false) {
+    return { eligible: false, reason: "need_click_or_signup_evidence" };
   }
   return { eligible: true, reason: "ok" };
 }

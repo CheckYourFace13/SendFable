@@ -137,7 +137,7 @@ describe("acquisition personalization + compliance", () => {
       },
       { unsubUrl: "https://sendfable.com/api/acquisition/unsubscribe?token=x" }
     );
-    assert.match(built.subject, /taproom signup on your website/i);
+    assert.match(built.subject, /Put a signup on your website/i);
     assert.match(built.bodyText, /Try it on your website/);
     assert.match(built.bodyText, /try\/signup-tool/);
     assert.match(built.bodyText, /Send now or schedule it/);
@@ -299,8 +299,8 @@ describe("acquisition continuous discovery (OSM)", () => {
     );
     assert.equal(INVENTORY_MIN_BY_STAGE[1], 70);
     assert.equal(INVENTORY_MIN_BY_STAGE[2], 140);
-    assert.equal(INVENTORY_MIN_BY_STAGE[3], 280);
-    assert.equal(INVENTORY_MIN_BY_STAGE[4], 420);
+    assert.equal(INVENTORY_MIN_BY_STAGE[3], 210);
+    assert.equal(INVENTORY_MIN_BY_STAGE[4], 280);
     assert.equal(inventoryTargetForStage(1).preferredTarget, 220);
     assert.equal(inventoryTargetForStage(2).preferredTarget, 140);
   });
@@ -358,8 +358,8 @@ describe("acquisition continuous discovery (OSM)", () => {
       },
       { unsubUrl: "https://sendfable.com/u", copyVersion: "utility_signup" }
     );
-    assert.equal(u.subject, "Put your fan signup on your website");
-    assert.match(u.bodyText, /Put a fan signup right on your website/);
+    assert.equal(u.subject, "Collect signups for your next event");
+    assert.match(u.bodyText, /Put an event signup right on your website/);
     assert.match(u.bodyText, /Venues can have another/);
     assert.match(u.bodyText, /Send now or schedule it/);
     assert.match(u.bodyText, /Try it on your website/);
@@ -472,8 +472,8 @@ describe("acquisition daily caps logic (pure)", () => {
     delete process.env.SENDFABLE_ACQUISITION_DAILY_TOTAL_LIMIT;
     assert.equal(acquisitionDailyNewLimit(1), 5);
     assert.equal(acquisitionDailyTotalLimit(1), 10);
-    assert.equal(acquisitionDailyNewLimit(4), 30);
-    assert.equal(acquisitionDailyTotalLimit(4), 50);
+    assert.equal(acquisitionDailyNewLimit(4), 20);
+    assert.equal(acquisitionDailyTotalLimit(4), 40);
     if (prevN !== undefined) process.env.SENDFABLE_ACQUISITION_DAILY_NEW_LIMIT = prevN;
     if (prevT !== undefined) process.env.SENDFABLE_ACQUISITION_DAILY_TOTAL_LIMIT = prevT;
   });

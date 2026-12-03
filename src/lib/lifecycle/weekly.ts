@@ -1,8 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { loadRealExternalRoster, summarizeRoster } from "@/lib/lifecycle/roster";
+import { FIRST_REACTIVATION_BATCH_EMAILS } from "@/lib/lifecycle/first-batch";
+import { PLANS } from "@/lib/plans";
+import type { Plan } from "@prisma/client";
+
+function mrrFromPlan(plan: Plan): number {
+  return PLANS[plan]?.monthlyPrice || 0;
+}
 
 /**
  * Extra Friday owner-summary lines for real-user activation + lifecycle.
+ * Command-center format: users → usage → funnel signals → bottleneck → next action.
  */
 export async function buildLifecycleWeeklySection(now = new Date()): Promise<string[]> {
   const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -13,19 +21,35 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
   const senderVerified = roster.filter((u) => u.senderVerified).length;
   const contactsAdded = roster.filter((u) => u.contacts > 0).length;
   const signupPublished = roster.filter((u) => u.signupToolPublished).length;
+  const signupToolContacts = roster.reduce((n, u) => n + (u.signupToolContacts || 0), 0);
   const firstCampaigns = roster.filter((u) => u.campaignsSent >= 1).length;
   const repeatSenders = roster.filter((u) => u.campaignsSent >= 2).length;
   const paidUsers = roster.filter((u) => u.paid).length;
   const freeUsers = roster.length - paidUsers;
+  const mrr = roster.reduce((sum, u) => sum + (u.paid ? mrrFromPlan(u.plan as Plan) : 0), 0);
+  const scribeUsers = roster.filter((u) => u.scribeDrafts > 0).length;
+  const scribeDrafts = roster.reduce((n, u) => n + u.scribeDrafts, 0);
+  const scribeAwaiting = roster.reduce((n, u) => n + u.scribeAwaitingApproval, 0);
 
   const newPaid = await prisma.user.count({
     where: {
       stripeSubscriptionId: { not: null },
-      // approximate: updated into paid recently — best-effort
       updatedAt: { gte: since },
       plan: { not: "FREE" },
     },
   });
+
+  const control = await prisma.lifecycleControl
+    .findUnique({ where: { id: "default" } })
+    .catch(() => null);
+  const reactivationApproved =
+    control?.initialReactivationApproved === true ||
+    process.env.LIFECYCLE_INITIAL_REACTIVATION_APPROVED === "true";
+  const reactivationStatus = !control?.enabled
+    ? "DISABLED"
+    : reactivationApproved
+      ? "ACTIVE"
+      : "PAUSED";
 
   const lifecycleSent = await prisma.lifecycleSendLog.count({
     where: { status: "sent", createdAt: { gte: since } },
@@ -33,10 +57,16 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
   const lifecycleClicks = await prisma.productAnalyticsEvent.count({
     where: { event: "lifecycle_email_clicked", createdAt: { gte: since } },
   });
+  const lifecycleReturns = await prisma.productAnalyticsEvent.count({
+    where: { event: "lifecycle_email_returned", createdAt: { gte: since } },
+  }).catch(async () =>
+    prisma.productAnalyticsEvent.count({
+      where: { event: "lifecycle_email_opened", createdAt: { gte: since } },
+    }).catch(() => 0)
+  );
   const lifecycleGoals = await prisma.productAnalyticsEvent.count({
     where: { event: "lifecycle_goal_completed", createdAt: { gte: since } },
   });
-  // Reactivated = lifecycle send then user activity within 7d — approximate via updatedAt
   const sentUserIds = (
     await prisma.lifecycleSendLog.findMany({
       where: { status: "sent", createdAt: { gte: since } },
@@ -47,6 +77,22 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
   const reactivated = roster.filter(
     (u) => sentUserIds.includes(u.userId) && u.daysSinceActivity < 7
   ).length;
+
+  const migrationPage = await prisma.productAnalyticsEvent.count({
+    where: {
+      event: { in: ["migration_page_viewed", "migrate_page_view"] },
+      createdAt: { gte: since },
+    },
+  }).catch(() => 0);
+  const migrationStarted = await prisma.productAnalyticsEvent.count({
+    where: { event: "migration_started", createdAt: { gte: since } },
+  });
+  const csvImports = await prisma.productAnalyticsEvent.count({
+    where: {
+      event: { in: ["csv_import_completed", "contacts_added"] },
+      createdAt: { gte: since },
+    },
+  });
 
   const sc = summary.stageCounts;
   const bottleneckActivation =
@@ -63,13 +109,20 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
 
   const growthBottleneck =
     paidUsers === 0
-      ? "FREE→PAID — zero paid subscribers among real external users"
+      ? "FREE→PAID — zero paid subscribers among real external users (activate first; do not nag)"
       : "Monitor paid conversion after activation improves.";
 
   const systemNext =
-    (sc.HAS_CONTACTS_NO_SEND || 0) > 0
-      ? "Prioritize contacts_no_campaign lifecycle emails (owner-approved queue)."
-      : "Run lifecycle tick under frequency caps; keep acquisition report separate.";
+    reactivationStatus === "PAUSED"
+      ? `Reactivation READY for first-batch (${FIRST_REACTIVATION_BATCH_EMAILS.length}): CNU → bakers → Progenetix → Mutual Mad → Paripex. Awaiting owner approve (LIFECYCLE_INITIAL_REACTIVATION_APPROVED).`
+      : (sc.HAS_CONTACTS_NO_SEND || 0) > 0
+        ? "Send contacts_no_campaign lifecycle emails under frequency caps (first campaign / Scribe secondary)."
+        : "Run lifecycle tick under frequency caps; keep acquisition report separate.";
+
+  const ownerAction =
+    reactivationStatus === "PAUSED"
+      ? "Approve initial reactivation when ready (set LIFECYCLE_INITIAL_REACTIVATION_APPROVED=true or flip LifecycleControl). Do not change pricing or safety thresholds."
+      : "NONE unless truly needed";
 
   return [
     "",
@@ -82,13 +135,10 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
     `FREE USERS: ${freeUsers}`,
     `PAID USERS: ${paidUsers}`,
     `NEW PAID THIS WEEK: ${newPaid}`,
+    `MRR: $${mrr}`,
     "",
     `SENDER VERIFIED: ${senderVerified}`,
-    `CONTACTS ADDED: ${contactsAdded}`,
-    `SIGNUP TOOLS PUBLISHED: ${signupPublished}`,
-    `FIRST CAMPAIGNS: ${firstCampaigns}`,
-    `REPEAT SENDERS: ${repeatSenders}`,
-    "",
+    `CONTACTS ADDED (users with ≥1): ${contactsAdded}`,
     `TOTAL REAL CUSTOMER CONTACTS: ${summary.totalContacts}`,
     `NEW CONTACTS THIS WEEK: ${await prisma.contact.count({
       where: {
@@ -97,8 +147,22 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
       },
     })}`,
     "",
+    `SIGNUP TOOLS PUBLISHED: ${signupPublished}`,
+    `SIGNUP TOOL CONTACTS: ${signupToolContacts}`,
+    `FIRST CAMPAIGNS: ${firstCampaigns}`,
+    `REPEAT SENDERS: ${repeatSenders}`,
+    "",
+    `SCRIBE USERS: ${scribeUsers}`,
+    `SCRIBE DRAFTS: ${scribeDrafts}`,
+    `SCRIBE AWAITING APPROVAL: ${scribeAwaiting}`,
+    "",
+    `MIGRATION PAGE → STARTED → IMPORT SIGNALS: ${migrationPage} → ${migrationStarted} → ${csvImports}`,
+    "",
+    `REACTIVATION: ${reactivationStatus}`,
+    `USERS TARGETED (first batch): ${FIRST_REACTIVATION_BATCH_EMAILS.length}`,
     `LIFECYCLE EMAILS SENT: ${lifecycleSent}`,
     `LIFECYCLE CLICKS: ${lifecycleClicks}`,
+    `LIFECYCLE RETURNS: ${lifecycleReturns}`,
     `LIFECYCLE USERS REACTIVATED: ${reactivated}`,
     `LIFECYCLE GOALS COMPLETED: ${lifecycleGoals}`,
     "",
@@ -114,7 +178,7 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
     "",
     `BIGGEST USER ACTIVATION BOTTLENECK: ${bottleneckActivation}`,
     `BIGGEST GROWTH BOTTLENECK: ${growthBottleneck}`,
-    `SYSTEM ACTION NEXT WEEK: ${systemNext}`,
-    "OWNER ACTION: NONE unless truly needed",
+    `NEXT AUTOMATIC ACTION: ${systemNext}`,
+    `OWNER ACTION: ${ownerAction}`,
   ];
 }

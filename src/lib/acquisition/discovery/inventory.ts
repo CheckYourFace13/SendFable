@@ -13,8 +13,8 @@ import { ACQUISITION_RAMP_STAGES } from "@/lib/acquisition/flags";
 export const INVENTORY_MIN_BY_STAGE: Record<number, number> = {
   1: ACQUISITION_RAMP_STAGES[1].newPerDay * 14, // 70
   2: ACQUISITION_RAMP_STAGES[2].newPerDay * 14, // 140
-  3: ACQUISITION_RAMP_STAGES[3].newPerDay * 14, // 280
-  4: ACQUISITION_RAMP_STAGES[4].newPerDay * 14, // 420
+  3: ACQUISITION_RAMP_STAGES[3].newPerDay * 14, // 210
+  4: ACQUISITION_RAMP_STAGES[4].newPerDay * 14, // 280
 };
 
 /**
@@ -67,7 +67,7 @@ export type InventoryHealth = {
   daysOfInventory: number;
   stage: number;
   newPerDay: number;
-  /** Stage-scaled 14-day floor (70 / 140 / 280 / 420). */
+  /** Stage-scaled 14-day floor (70 / 140 / 210 / 280). */
   targetMin: number;
   /** Preferred fill target (Stage 1 prefers 100). */
   preferredTarget: number;
