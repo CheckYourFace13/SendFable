@@ -114,7 +114,7 @@ const LINKS = [
   },
   {
     title: "Mailchimp alternative for small business",
-    href: "/mailchimp-alternative-for-small-business",
+    href: "/mailchimp-alternative",
     body: "When a simpler Mailchimp alternative fits local teams.",
   },
   {

@@ -3,7 +3,7 @@ import { GuidePage, guideMetadata } from "@/components/marketing/guide-page";
 export const metadata = guideMetadata(
   "/guides/build-email-list-without-buying",
   "How to build an email list without buying one",
-  "Permission-based ways small businesses grow email lists: signup forms, receipts, events, and QR codes — never purchased lists."
+  "Permission-based ways small businesses grow email lists: signup forms, receipts, events, and QR codes, never purchased lists."
 );
 
 export default function BuildListWithoutBuyingGuide() {
@@ -13,7 +13,7 @@ export default function BuildListWithoutBuyingGuide() {
       title="How to build an email list without buying one"
       description="Practical opt-in methods for local businesses. Purchased and scraped lists are not allowed on SendFable."
       updated="2026-08-24"
-      lead="Direct answer: grow your list by asking people who already know you — at checkout, on your site, at events, and on receipts. Buying email lists is against SendFable’s acceptable use and usually backfires with bounces and complaints."
+      lead="Grow your list by asking people who already know you — at checkout, on your site, at events, and on receipts. Buying email lists is against SendFable’s acceptable use and usually backfires with bounces and complaints."
       sections={[
         {
           heading: "Why bought lists fail",

@@ -13,7 +13,7 @@ export default function ImportMailchimpGuide() {
       title="Import Mailchimp contacts to SendFable"
       description="CSV mapping steps for Mailchimp → SendFable."
       updated="2026-07-29"
-      lead="Direct answer: in SendFable go to Contacts → Import, upload your cleaned CSV, map Email (required) plus name/tag columns, review the preview, then confirm. Start with a small test import if the file is large."
+      lead="In SendFable go to Contacts → Import, upload your cleaned CSV, map Email (required) plus name/tag columns, review the preview, then confirm. Start with a small test import if the file is large."
       sections={[
         {
           heading: "Field mapping",

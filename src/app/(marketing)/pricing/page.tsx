@@ -20,7 +20,7 @@ import { AUTOPILOT_CREATION_PACKS } from "@/lib/autopilot/commercial";
 import { SMS_ACTIVATION_FEE_CENTS, SMS_PLANS, formatCentsUsd, formatMicrosUsd } from "@/lib/sms/pricing";
 
 const baseMetadata = marketingPageMeta({
-  title: "Pricing — Free to Pro Plus",
+  title: "Pricing: Free to Pro Plus",
   description: `Simple SendFable plans: Free (${PLANS.FREE.contactCap} contacts), Starter $${PLANS.STARTER.monthlyPrice}/mo, Growth $${PLANS.GROWTH.monthlyPrice}/mo, Pro $${PLANS.PRO.monthlyPrice}/mo, Pro Plus $${PLANS.PRO_PLUS.monthlyPrice}/mo. Clear limits. Annual saves two months.`,
   path: "/pricing",
 });
@@ -59,10 +59,14 @@ export default function PricingPage() {
             Pricing that stays readable
           </h1>
           <p className="mt-4 text-lg text-charcoal/75">
-            Start free. Upgrade when your list grows. Competitor prices change — see the dated{" "}
+            Start free. Upgrade when your list grows. Competitor prices change. See the dated{" "}
             <a href="/email-marketing-pricing-comparison" className="text-coral underline-offset-2 hover:underline">
               email marketing pricing comparison
             </a>
+            . Not sure which plan fits your list? Try the{" "}
+            <Link href="/tools/email-pricing-calculator" className="text-coral underline-offset-2 hover:underline">
+              email pricing calculator
+            </Link>
             .
           </p>
         </div>
@@ -70,6 +74,17 @@ export default function PricingPage() {
         <div className="mt-12">
           <PricingPreview embedded showFullLink={false} />
         </div>
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-charcoal/70">
+          Learn more about{" "}
+          <Link href="/automated-email-marketing" className="text-coral underline-offset-2 hover:underline">
+            Scribe
+          </Link>
+          {" "}and{" "}
+          <Link href="/sms" className="text-coral underline-offset-2 hover:underline">
+            how Text works
+          </Link>
+          .
+        </p>
 
         <section className="mx-auto mt-16 max-w-3xl text-center">
           <h2 className="font-display text-3xl text-ink">See how quickly you can start</h2>

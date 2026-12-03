@@ -3,7 +3,7 @@ import { GuidePage, guideMetadata } from "@/components/marketing/guide-page";
 export const metadata = guideMetadata(
   "/guides/spf-dkim-dmarc-explained",
   "SPF, DKIM, and DMARC explained simply",
-  "Plain-language SPF, DKIM, and DMARC for small businesses sending email marketing — what they do and what SendFable handles for you."
+  "Plain-language SPF, DKIM, and DMARC for small businesses sending email marketing: what they do and what SendFable handles for you."
 );
 
 export default function SpfDkimDmarcGuide() {
@@ -13,7 +13,7 @@ export default function SpfDkimDmarcGuide() {
       title="SPF, DKIM, and DMARC explained simply"
       description="Authentication basics without the jargon soup — enough to understand why sender verification matters."
       updated="2026-08-24"
-      lead="Direct answer: SPF says which servers may send for your domain, DKIM adds a cryptographic signature, and DMARC tells receivers what to do when checks fail. You do not need to become a DNS expert to start on SendFable — verify your From address first; add domain authentication when you are on Growth or above."
+      lead="SPF says which servers may send for your domain, DKIM adds a cryptographic signature, and DMARC tells receivers what to do when checks fail. You do not need to become a DNS expert to start on SendFable — verify your From address first; add domain authentication when you are on Growth or above."
       sections={[
         {
           heading: "SPF in one sentence",

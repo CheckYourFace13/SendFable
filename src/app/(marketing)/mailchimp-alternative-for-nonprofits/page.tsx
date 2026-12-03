@@ -7,7 +7,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 export const metadata = marketingPageMeta({
   title: "Mailchimp alternative for nonprofits",
   description:
-    "Simple email for nonprofits: appeals, event reminders, volunteer updates — without paying for a suite you will not use.",
+    "Simple email for nonprofits: appeals, event reminders, volunteer updates, without paying for a suite you will not use.",
   path: "/mailchimp-alternative-for-nonprofits",
 });
 
@@ -34,7 +34,7 @@ export default function Page() {
         Mailchimp alternative for nonprofits
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable may be the better fit when your nonprofit needs permission-based
+        SendFable may be the better fit when your nonprofit needs permission-based
         appeals, event reminders, and volunteer updates with transparent pricing. Mailchimp may be
         better when you need advanced fundraising journeys or a large integration set.
       </p>

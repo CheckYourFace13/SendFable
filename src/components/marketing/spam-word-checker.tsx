@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { checkSpamCopy } from "@/lib/tools/spam-check";
+import { useToolUsedOnce } from "@/components/marketing/use-tool-used";
 
 const EXAMPLE_SUBJECT = "URGENT: Act now — limited time!!!";
 const EXAMPLE_BODY = [
@@ -15,6 +16,7 @@ export function SpamWordChecker() {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const result = checkSpamCopy(subject, body);
+  useToolUsedOnce("spam_word_checker", subject.trim().length > 0 || body.trim().length > 0, 1200);
   const field =
     "mt-2 w-full rounded-lg border border-ink/15 bg-page px-3 py-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal";
 

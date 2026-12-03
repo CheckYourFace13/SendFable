@@ -31,7 +31,11 @@ export default function TemplatesPage() {
       </h1>
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         These are the same templates inside SendFable. Pick one, sign up (or sign in), and we open
-        a campaign ready to edit.
+        a campaign ready to edit. Need a subject line for it? Try the{" "}
+        <Link href="/tools/subject-line-tester" className="text-coral hover:underline">
+          subject line tester
+        </Link>
+        .
       </p>
 
       <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

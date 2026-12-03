@@ -8,7 +8,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata = marketingPageMeta({
   title: "Small business newsletter software",
   description:
-    "Newsletter software for small businesses: permission-based lists, simple campaigns, and clear Free plan limits — not an enterprise marketing suite.",
+    "Newsletter software for small businesses: permission-based lists, simple campaigns, and clear Free plan limits, not an enterprise marketing suite.",
   path: "/small-business-newsletter-software",
 });
 
@@ -44,7 +44,7 @@ export default function SmallBusinessNewsletterSoftwarePage() {
         Newsletter software for small businesses
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable is newsletter software for owners and office managers who need to
+        SendFable is newsletter software for owners and office managers who need to
         email customers this week — specials, updates, events — without learning a CRM first.
       </p>
 

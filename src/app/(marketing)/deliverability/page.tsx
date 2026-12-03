@@ -166,6 +166,17 @@ export default function DeliverabilityPage() {
           SendFable does not allow purchased lists. Campaigns that exceed bounce or complaint
           thresholds can be auto-paused. Clean lists beat clever copy every time.
         </p>
+        <p>
+          Before you send, run your copy through the{" "}
+          <Link href="/tools/subject-line-tester" className="text-coral underline">
+            subject line tester
+          </Link>{" "}
+          and the{" "}
+          <Link href="/tools/spam-word-checker" className="text-coral underline">
+            spam word checker
+          </Link>
+          . They flag loud or vague wording. They do not predict inbox placement.
+        </p>
         <p className="text-sm">
           Related:{" "}
           <Link href="/email-marketing-for-small-business" className="text-coral underline">

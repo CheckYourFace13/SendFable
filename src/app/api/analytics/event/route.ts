@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   analyticsEnabled,
   deviceCategoryFromUa,
+  isAutomatedTraffic,
   isBotUserAgent,
   normalizeEventName,
   referrerDomainFrom,
@@ -12,6 +13,8 @@ import { ensureAnalyticsPersistence } from "@/lib/analytics-persist";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
+
+const INTERNAL_COOKIE = "sf_internal";
 
 const bodySchema = z.object({
   event: z.string().min(1).max(80),
@@ -26,9 +29,19 @@ const bodySchema = z.object({
   firstTouch: z.string().max(200).optional(),
   lastTouch: z.string().max(200).optional(),
   qaTraffic: z.boolean().optional(),
+  webdriver: z.boolean().optional(),
   referrerDomain: z.string().max(120).optional(),
   deviceCategory: z.enum(["mobile", "tablet", "desktop", "unknown"]).optional(),
 });
+
+function readCookie(req: Request, name: string): string | undefined {
+  const raw = req.headers.get("cookie") || "";
+  for (const part of raw.split(";")) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(rest.join("=") || "");
+  }
+  return undefined;
+}
 
 /** Public first-party beacon — no auth; rate-limited; no PII; fail open. */
 export async function POST(req: Request) {
@@ -38,10 +51,6 @@ export async function POST(req: Request) {
     }
 
     const ua = req.headers.get("user-agent");
-    if (isBotUserAgent(ua)) {
-      return NextResponse.json({ ok: true, skipped: "bot" });
-    }
-
     // Rate-limit by coarse hash of IP — never persist the IP.
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const limited = await rateLimit("analytics", ip, 120, 60);
@@ -70,6 +79,20 @@ export async function POST(req: Request) {
       parsed.data.qaTraffic === true ||
       parsed.data.utmCampaign === "sf_qa" ||
       parsed.data.utmSource === "sf_qa";
+    const internal = readCookie(req, INTERNAL_COOKIE) === "1";
+    const webdriver = parsed.data.webdriver === true;
+    const automated = isAutomatedTraffic({
+      ua,
+      webdriver,
+      internal,
+      qaTraffic: qa,
+    });
+
+    // Still store bot/automation events for debugging, but mark them excluded.
+    // Skip only empty/missing UA bots that never represent a session.
+    if (isBotUserAgent(ua) && (!ua || ua.trim().length < 3) && !webdriver && !internal && !qa) {
+      return NextResponse.json({ ok: true, skipped: "bot" });
+    }
 
     ensureAnalyticsPersistence();
     trackEvent(name, parsed.data.props, {
@@ -86,6 +109,9 @@ export async function POST(req: Request) {
         parsed.data.referrerDomain || referrerDomainFrom(req.headers.get("referer")),
       deviceCategory: parsed.data.deviceCategory || deviceCategoryFromUa(ua),
       qaTraffic: qa,
+      webdriver,
+      internalTraffic: internal,
+      automated,
     });
 
     return NextResponse.json({ ok: true });

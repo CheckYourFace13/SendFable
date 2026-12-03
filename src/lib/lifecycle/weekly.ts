@@ -54,18 +54,23 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
   const lifecycleSent = await prisma.lifecycleSendLog.count({
     where: { status: "sent", createdAt: { gte: since } },
   });
-  const lifecycleClicks = await prisma.productAnalyticsEvent.count({
-    where: { event: "lifecycle_email_clicked", createdAt: { gte: since } },
+  const { countCustomerAnalyticsEvents } = await import("@/lib/analytics-persist");
+  const lifecycleClicks = await countCustomerAnalyticsEvents({
+    event: "lifecycle_email_clicked",
+    createdAt: { gte: since },
   });
-  const lifecycleReturns = await prisma.productAnalyticsEvent.count({
-    where: { event: "lifecycle_email_returned", createdAt: { gte: since } },
+  const lifecycleReturns = await countCustomerAnalyticsEvents({
+    event: "lifecycle_email_returned",
+    createdAt: { gte: since },
   }).catch(async () =>
-    prisma.productAnalyticsEvent.count({
-      where: { event: "lifecycle_email_opened", createdAt: { gte: since } },
+    countCustomerAnalyticsEvents({
+      event: "lifecycle_email_opened",
+      createdAt: { gte: since },
     }).catch(() => 0)
   );
-  const lifecycleGoals = await prisma.productAnalyticsEvent.count({
-    where: { event: "lifecycle_goal_completed", createdAt: { gte: since } },
+  const lifecycleGoals = await countCustomerAnalyticsEvents({
+    event: "lifecycle_goal_completed",
+    createdAt: { gte: since },
   });
   const sentUserIds = (
     await prisma.lifecycleSendLog.findMany({
@@ -78,20 +83,17 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
     (u) => sentUserIds.includes(u.userId) && u.daysSinceActivity < 7
   ).length;
 
-  const migrationPage = await prisma.productAnalyticsEvent.count({
-    where: {
-      event: { in: ["migration_page_viewed", "migrate_page_view"] },
-      createdAt: { gte: since },
-    },
+  const migrationPage = await countCustomerAnalyticsEvents({
+    event: { in: ["migration_page_viewed", "migrate_page_view"] },
+    createdAt: { gte: since },
   }).catch(() => 0);
-  const migrationStarted = await prisma.productAnalyticsEvent.count({
-    where: { event: "migration_started", createdAt: { gte: since } },
+  const migrationStarted = await countCustomerAnalyticsEvents({
+    event: "migration_started",
+    createdAt: { gte: since },
   });
-  const csvImports = await prisma.productAnalyticsEvent.count({
-    where: {
-      event: { in: ["csv_import_completed", "contacts_added"] },
-      createdAt: { gte: since },
-    },
+  const csvImports = await countCustomerAnalyticsEvents({
+    event: { in: ["csv_import_completed", "contacts_added"] },
+    createdAt: { gte: since },
   });
 
   const sc = summary.stageCounts;
@@ -189,43 +191,32 @@ export async function buildLifecycleWeeklySection(now = new Date()): Promise<str
           ],
         },
       });
-      const cohortClicks = await prisma.productAnalyticsEvent.count({
-        where: {
-          event: "lifecycle_email_clicked",
-          createdAt: { gte: since },
-        },
+      const cohortClicks = await countCustomerAnalyticsEvents({
+        event: "lifecycle_email_clicked",
+        createdAt: { gte: since },
       });
-      const cohortReturns = await prisma.productAnalyticsEvent
-        .count({
-          where: { event: "lifecycle_email_returned", createdAt: { gte: since } },
-        })
-        .catch(() => lifecycleReturns);
-      const cohortGoals = await prisma.productAnalyticsEvent.count({
-        where: {
-          event: "lifecycle_goal_completed",
-          createdAt: { gte: since },
-        },
+      const cohortReturns = await countCustomerAnalyticsEvents({
+        event: "lifecycle_email_returned",
+        createdAt: { gte: since },
+      }).catch(() => lifecycleReturns);
+      const cohortGoals = await countCustomerAnalyticsEvents({
+        event: "lifecycle_goal_completed",
+        createdAt: { gte: since },
       });
-      const firstCampaignsWeek = await prisma.productAnalyticsEvent.count({
-        where: {
-          event: { in: ["first_campaign_sent", "lifecycle_goal_completed"] },
-          createdAt: { gte: since },
-        },
+      const firstCampaignsWeek = await countCustomerAnalyticsEvents({
+        event: { in: ["first_campaign_sent", "lifecycle_goal_completed"] },
+        createdAt: { gte: since },
       });
       // Prefer cohort business outcomes from roster deltas this week when available.
       const batchFirstCampaigns = batchUsers.filter((u) => u.campaignsSent === 1).length;
       const batchRepeat = batchUsers.filter((u) => u.campaignsSent >= 2).length;
-      const checkouts = await prisma.productAnalyticsEvent.count({
-        where: {
-          event: { in: ["begin_checkout", "checkout_started"] },
-          createdAt: { gte: since },
-        },
+      const checkouts = await countCustomerAnalyticsEvents({
+        event: { in: ["begin_checkout", "checkout_started"] },
+        createdAt: { gte: since },
       });
-      const paidEvents = await prisma.productAnalyticsEvent.count({
-        where: {
-          event: { in: ["checkout_completed", "purchase", "subscription_started"] },
-          createdAt: { gte: since },
-        },
+      const paidEvents = await countCustomerAnalyticsEvents({
+        event: { in: ["checkout_completed", "purchase", "subscription_started"] },
+        createdAt: { gte: since },
       });
       return [
         "── FIRST-BATCH REACTIVATION (this week) ──",

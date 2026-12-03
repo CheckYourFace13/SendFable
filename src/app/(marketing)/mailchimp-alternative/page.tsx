@@ -5,13 +5,18 @@ import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { MailchimpCostCalculator } from "@/components/marketing/mailchimp-cost-calculator";
 import { marketingPageMeta } from "@/components/marketing/json-ld";
 import { getCompetitor } from "@/data/competitors";
-import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
+import {
+  COMPETITOR_MATRIX,
+  PRICING_MATRIX_VERIFIED,
+  estimateMonthlyAt,
+  sendfableMatrixRow,
+} from "@/data/competitors/pricing-matrix";
 import { PLANS } from "@/lib/plans";
 
 export const metadata = marketingPageMeta({
   title: "Mailchimp alternative for small businesses",
   description:
-    "Looking for a Mailchimp alternative? SendFable offers simple campaigns, transparent pricing, and managed delivery — and we say where Mailchimp still wins.",
+    "Looking for a Mailchimp alternative? SendFable offers simple campaigns, transparent pricing, and managed delivery, and we say where Mailchimp still wins.",
   path: "/mailchimp-alternative",
 });
 
@@ -41,9 +46,9 @@ export default function MailchimpAlternativePage() {
         A Mailchimp alternative built for small businesses
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable may be the better fit when you want {SENDFABLE_FACTS.positioning.toLowerCase()}{" "}
-        without buying a broad marketing suite. Mailchimp may be the better fit when you need mature
-        automation, ecommerce tools, or agency-standard workflows.
+        SendFable may be the better fit when you want simple, affordable email marketing for small
+        businesses without buying a broad marketing suite. Mailchimp may be the better fit when you
+        need mature automation, ecommerce tools, or agency-standard workflows.
       </p>
 
       <section className="mt-10 grid gap-6 sm:grid-cols-2 text-sm">
@@ -71,43 +76,103 @@ export default function MailchimpAlternativePage() {
       <section className="mt-12">
         <h2 className="text-xl font-semibold">Approximate pricing comparison</h2>
         <p className="mt-2 text-sm text-ink/70">
-          Snapshot checked {mc.pricingLastChecked}.{" "}
+          Snapshot checked {mc.pricingLastChecked || PRICING_MATRIX_VERIFIED}. Only values from the
+          same verified matrix SendFable already publishes. Verify live vendor calculators before
+          you buy.{" "}
           <Link className="text-coral hover:underline" href="/compare/mailchimp">
             Full comparison
           </Link>
+          {" · "}
+          <Link className="text-coral hover:underline" href="/tools/email-pricing-calculator">
+            Email pricing calculator
+          </Link>
         </p>
-        <div className="mt-4">
+        {(() => {
+          const sf = sendfableMatrixRow();
+          const mailchimp = COMPETITOR_MATRIX.find((r) => r.id === "mailchimp");
+          const sizes = [500, 2_500, 10_000] as const;
+          return (
+            <div className="mt-4 overflow-x-auto rounded-xl border border-ink/10 text-sm">
+              <table className="w-full min-w-[420px] text-left">
+                <thead className="bg-parchment text-ink/70">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">List size</th>
+                    <th className="px-3 py-2 font-medium">SendFable</th>
+                    <th className="px-3 py-2 font-medium">Mailchimp (approx.)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sizes.map((n) => {
+                    const sfEst = estimateMonthlyAt(sf, n);
+                    const mcEst = mailchimp
+                      ? estimateMonthlyAt(mailchimp, n)
+                      : { label: "Varies, verify current price" };
+                    return (
+                      <tr key={n} className="border-t border-ink/5">
+                        <td className="px-3 py-2">{n.toLocaleString()} contacts</td>
+                        <td className="px-3 py-2">{sfEst.label}</td>
+                        <td className="px-3 py-2">{mcEst.label}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
+        <div className="mt-6">
           <MailchimpCostCalculator />
         </div>
+      </section>
+
+      <section className="mt-12 space-y-3 text-sm text-slate-700">
+        <h2 className="text-xl font-semibold text-ink">What switching involves</h2>
+        <p>
+          Export your audience, import into SendFable, reconnect signup forms, and send a first
+          campaign when you are ready. Use the guides below rather than guessing the export format.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <Link className="text-coral hover:underline" href="/migrate/mailchimp">
+              Migrate from Mailchimp
+            </Link>
+          </li>
+          <li>
+            <Link className="text-coral hover:underline" href="/guides/export-contacts-from-mailchimp">
+              Export contacts from Mailchimp
+            </Link>
+          </li>
+          <li>
+            <Link className="text-coral hover:underline" href="/guides/import-mailchimp-contacts-to-sendfable">
+              Import Mailchimp contacts into SendFable
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <section className="mt-12 space-y-3 text-sm text-slate-700">
+        <h2 className="text-xl font-semibold text-ink">Who should stay on Mailchimp</h2>
+        <p>
+          Stay on Mailchimp if you depend on its broader marketing suite: deep multi-step
+          automations, ecommerce-heavy journeys, large integration marketplace coverage, or an
+          agency workflow already built around Mailchimp. SendFable is built for small businesses
+          that mainly need contacts, campaigns, forms, and clear pricing — not a replacement for
+          every Mailchimp feature.
+        </p>
       </section>
 
       <p className="mt-10 text-sm text-slate-700">
         Want marketing that mostly writes itself?{" "}
         <Link className="text-coral hover:underline" href="/automated-email-marketing">
           See Scribe
-        </Link>{" "}
-        — website changes become a campaign draft you approve before anything sends.
+        </Link>
+        . Website changes become a campaign draft you approve before anything sends.
       </p>
 
       <ul className="mt-6 list-disc space-y-2 pl-5 text-sm text-slate-700">
         <li>
           <Link className="text-coral hover:underline" href="/mailchimp-pricing-alternative">
             Mailchimp pricing alternative
-          </Link>
-        </li>
-        <li>
-          <Link className="text-coral hover:underline" href="/migrate/mailchimp">
-            Migrate from Mailchimp
-          </Link>
-        </li>
-        <li>
-          <Link className="text-coral hover:underline" href="/guides/export-contacts-from-mailchimp">
-            Export contacts from Mailchimp
-          </Link>
-        </li>
-        <li>
-          <Link className="text-coral hover:underline" href="/guides/import-mailchimp-contacts-to-sendfable">
-            Import Mailchimp contacts into SendFable
           </Link>
         </li>
       </ul>

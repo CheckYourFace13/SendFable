@@ -22,14 +22,24 @@ type NavItem =
 
 const PRODUCT_LINKS: NavLink[] = [
   {
+    href: "/features",
+    label: "Features",
+    description: "Email campaigns, audience tools, forms, and reports.",
+  },
+  {
     href: "/features#email",
     label: "Email campaigns",
     description: "Plan, schedule, and send stories that feel personal.",
   },
   {
-    href: "/features#both",
-    label: "Email, Text, or Both",
-    description: "One campaign, the channel that fits the message.",
+    href: "/sms",
+    label: "Text messaging",
+    description: "SMS and email from the same contact list.",
+  },
+  {
+    href: "/automated-email-marketing",
+    label: "Scribe",
+    description: "Fresh content in. A campaign ready for your review.",
   },
   {
     href: "/features#audience",
@@ -40,11 +50,6 @@ const PRODUCT_LINKS: NavLink[] = [
     href: "/features#forms",
     label: "Signup tools",
     description: "An easy way for people to join your audience.",
-  },
-  {
-    href: "/automated-email-marketing",
-    label: "Scribe",
-    description: "Fresh content in. A campaign ready for your review.",
   },
   {
     href: "/features#reports",
@@ -69,11 +74,15 @@ const SOLUTION_LINKS: NavLink[] = [
 
 const RESOURCE_LINKS: NavLink[] = [
   { href: "/tools", label: "Free tools" },
+  { href: "/tools/email-pricing-calculator", label: "Email pricing calculator" },
+  { href: "/tools/subject-line-tester", label: "Subject line tester" },
+  { href: "/tools/spam-word-checker", label: "Spam word checker" },
+  { href: "/tools/send-time-planner", label: "Send time planner" },
   { href: "/faq", label: "FAQ" },
   { href: "/guides", label: "Guides" },
   { href: "/email-marketing-guide", label: "Email marketing guide" },
   { href: "/deliverability", label: "Deliverability" },
-      { href: "/migrate", label: "Migrate to SendFable" },
+  { href: "/migrate", label: "Migrate to SendFable" },
   { href: "/changelog", label: "Changelog" },
   { href: "/resources", label: "Resources hub" },
 ];

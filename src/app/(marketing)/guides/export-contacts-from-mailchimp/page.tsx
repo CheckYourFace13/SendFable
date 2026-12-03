@@ -3,7 +3,7 @@ import { GuidePage, guideMetadata } from "@/components/marketing/guide-page";
 export const metadata = guideMetadata(
   "/guides/export-contacts-from-mailchimp",
   "Export contacts from Mailchimp",
-  "How to export a clean Mailchimp audience CSV for migration — including what to exclude before you import elsewhere."
+  "How to export a clean Mailchimp audience CSV for migration, including what to exclude before you import elsewhere."
 );
 
 export default function ExportMailchimpGuide() {
@@ -13,7 +13,7 @@ export default function ExportMailchimpGuide() {
       title="Export contacts from Mailchimp"
       description="Clean Mailchimp CSV export steps for migration."
       updated="2026-07-29"
-      lead="Direct answer: in Mailchimp, open Audience → All contacts → Export audience, download the CSV, then remove unsubscribed, cleaned, and obviously bad addresses before importing anywhere else."
+      lead="In Mailchimp, open Audience → All contacts → Export audience, download the CSV, then remove unsubscribed, cleaned, and obviously bad addresses before importing anywhere else."
       sections={[
         {
           heading: "What to export",

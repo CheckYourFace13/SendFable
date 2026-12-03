@@ -9,7 +9,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata = marketingPageMeta({
   title: "Mailchimp pricing alternative",
   description:
-    "Compare approximate Mailchimp Standard pricing with SendFable’s published Free–Pro Plus plans. Dated snapshots — verify on each vendor’s site.",
+    "Compare approximate Mailchimp Standard pricing with SendFable’s published Free–Pro Plus plans. Dated snapshots: verify on each vendor’s site.",
   path: "/mailchimp-pricing-alternative",
 });
 
@@ -27,7 +27,7 @@ export default function MailchimpPricingAlternativePage() {
         Mailchimp pricing alternative
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable publishes flat plans (Free $0, Starter ${PLANS.STARTER.monthlyPrice},
+        SendFable publishes flat plans (Free $0, Starter ${PLANS.STARTER.monthlyPrice},
         Growth ${PLANS.GROWTH.monthlyPrice}, Pro ${PLANS.PRO.monthlyPrice}, Pro Plus $
         {PLANS.PRO_PLUS.monthlyPrice}). Mailchimp Standard pricing scales by contact tier and often
         includes promotions — approximate only as of {mc.pricingLastChecked}.

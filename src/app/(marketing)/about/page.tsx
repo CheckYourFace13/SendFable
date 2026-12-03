@@ -8,7 +8,7 @@ import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 export const metadata = marketingPageMeta({
   title: "About SendFable",
   description:
-    "SendFable is simple, affordable email marketing for small businesses — contacts, campaigns, forms, and managed delivery without a giant CRM suite.",
+    "SendFable is simple, affordable email marketing for small businesses: contacts, campaigns, forms, and managed delivery without a giant CRM suite.",
   path: "/about",
 });
 

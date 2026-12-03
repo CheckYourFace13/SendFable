@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { PricingComparisonCalculator } from "@/components/marketing/pricing-comparison-calculator";
-import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { JsonLd, marketingPageMeta, webApplicationJsonLd } from "@/components/marketing/json-ld";
 import { PRICING_MATRIX_VERIFIED } from "@/data/competitors/pricing-matrix";
 import { isSmsPublicEnabled } from "@/lib/sms/flags";
 
@@ -16,6 +16,7 @@ export const metadata = marketingPageMeta({
 export default function EmailPricingCalculatorPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <JsonLd data={webApplicationJsonLd({ name: "Email pricing calculator", path: "/tools/email-pricing-calculator" })} />
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -39,6 +40,27 @@ export default function EmailPricingCalculatorPage() {
       <div className="mt-8">
         <PricingComparisonCalculator smsPublic={isSmsPublicEnabled()} />
       </div>
+      <section className="mt-10 max-w-3xl space-y-3 text-sm text-slate-700">
+        <h2 className="text-xl font-semibold text-ink">How it works</h2>
+        <p>
+          Choose your contact count, monthly emails, and what you need most. The calculator picks the
+          SendFable plan whose published contact cap covers your list, then lines it up against other
+          tools using dated public pricing snapshots. Annual billing shows SendFable’s effective
+          monthly price.
+        </p>
+        <h2 className="text-xl font-semibold text-ink">What the result means</h2>
+        <p>
+          The SendFable figure is the plan price today. Other tools show an approximate or exact
+          figure only where we could verify one. Where a vendor’s price depends on usage or
+          promotions, the row says so and we do not claim a difference. Treat every estimate as a
+          starting point and confirm it on the vendor’s own calculator. You can also see a fixed list
+          size on the{" "}
+          <Link href="/email-marketing-cost" className="text-coral hover:underline">
+            email marketing cost
+          </Link>{" "}
+          pages.
+        </p>
+      </section>
       <MarketingCta
         title="Start on the plan that fits the list."
         body="Free includes a real contact cap and a real send cap. No credit card."

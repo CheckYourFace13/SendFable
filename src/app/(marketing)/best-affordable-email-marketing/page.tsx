@@ -25,7 +25,7 @@ export default function Page() {
         Best affordable email marketing
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: Start free on SendFable (${PLANS.FREE.monthlyPrice}, {PLANS.FREE.contactCap}{" "}
+        Start free on SendFable (${PLANS.FREE.monthlyPrice}, {PLANS.FREE.contactCap}{" "}
         contacts). Paid plans begin at ${PLANS.STARTER.monthlyPrice}/mo. For send-volume pricing,
         evaluate Brevo; for established low-cost ESPs, evaluate MailerLite or EmailOctopus.
       </p>

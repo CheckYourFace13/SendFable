@@ -10,7 +10,7 @@ import { PRICING_DISCLAIMER, PRICING_LAST_CHECKED } from "@/data/competitor-pric
 export const metadata = marketingPageMeta({
   title: "Cheap email marketing that still delivers",
   description:
-    "Lower-cost email marketing with SendFable: free plan, Starter from $12/mo, and clear limits — not race-to-the-bottom spam tools.",
+    "Lower-cost email marketing with SendFable: free plan, Starter from $12/mo, and clear limits, not race-to-the-bottom spam tools.",
   path: "/cheap-email-marketing",
 });
 
@@ -79,6 +79,10 @@ export default function CheapEmailMarketingPage() {
           Standard list prices — verify with the calculator on{" "}
           <Link href="/pricing" className="text-teal hover:underline">
             pricing
+          </Link>{" "}
+          or try the{" "}
+          <Link href="/tools/email-pricing-calculator" className="text-teal hover:underline">
+            email pricing calculator
           </Link>
           . Competitor figures last checked {PRICING_LAST_CHECKED}. {PRICING_DISCLAIMER}
         </p>

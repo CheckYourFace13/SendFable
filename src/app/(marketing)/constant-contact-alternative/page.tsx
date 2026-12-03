@@ -9,7 +9,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata = marketingPageMeta({
   title: "Constant Contact alternative for small businesses",
   description:
-    "Considering a Constant Contact alternative? SendFable is simple email marketing with a free plan, clear limits, and managed delivery — without suite lock-in.",
+    "Considering a Constant Contact alternative? SendFable is simple email marketing with a free plan, clear limits, and managed delivery, without suite lock-in.",
   path: "/constant-contact-alternative",
 });
 
@@ -42,7 +42,7 @@ export default function ConstantContactAlternativePage() {
         A Constant Contact alternative for simple email
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: Choose SendFable when you want contacts, campaigns, and clear pricing without
+        Choose SendFable when you want contacts, campaigns, and clear pricing without
         paying for a larger marketing suite. Choose Constant Contact when you specifically want their
         assisted support reputation or local-business add-ons.
       </p>

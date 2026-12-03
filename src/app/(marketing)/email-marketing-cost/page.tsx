@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { Faq } from "@/components/marketing/faq";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { LIST_SIZE_PAGES } from "@/data/competitors/pricing-matrix";
 import { PLANS, PLAN_ORDER } from "@/lib/plans";
 
 export const metadata = marketingPageMeta({
@@ -39,7 +40,7 @@ export default function EmailMarketingCostPage() {
         What email marketing costs for a small business
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: Start at $0 on SendFable’s Free plan. When you outgrow it, Starter is $
+        Start at $0 on SendFable’s Free plan. When you outgrow it, Starter is $
         {PLANS.STARTER.monthlyPrice}/month. Most tools charge more as your contact list grows — so
         the real cost driver is list size, not “how fancy the editor looks.”
       </p>
@@ -95,6 +96,23 @@ export default function EmailMarketingCostPage() {
           </Link>{" "}
           — cheap without hygiene is not a bargain.
         </p>
+      </section>
+
+      <section className="mt-12 text-sm text-slate-700">
+        <h2 className="text-xl font-semibold text-ink">Cost by list size</h2>
+        <p className="mt-2">Pick a list size to see the SendFable plan and a dated competitor snapshot.</p>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {LIST_SIZE_PAGES.map((n) => (
+            <li key={n}>
+              <Link
+                href={`/email-marketing-cost/${n}-contacts`}
+                className="inline-flex min-h-11 items-center rounded-lg border border-ink/15 bg-white px-4 py-2 font-medium text-coral hover:underline"
+              >
+                {n.toLocaleString()} contacts
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="mt-12">

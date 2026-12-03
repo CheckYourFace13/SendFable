@@ -16,7 +16,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 export const metadata = marketingPageMeta({
   title: "Security & responsible disclosure",
   description:
-    "SendFable security practices, customer responsibilities, and how to report vulnerabilities — without unverified compliance badges.",
+    "SendFable security practices, customer responsibilities, and how to report vulnerabilities, without unverified compliance badges.",
   path: "/security",
 });
 

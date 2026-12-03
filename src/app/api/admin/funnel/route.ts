@@ -61,7 +61,7 @@ export async function GET() {
     days: 30,
     stages,
     qaEventTotal,
-    note: "Funnel totals exclude props.qa=true owner QA traffic",
+    note: "Funnel totals exclude qa / automated / internal traffic markers",
     topPaths: topPaths.map((r) => ({ path: r.path, count: r._count._all })),
     topCampaigns: topCampaigns.map((r) => ({ campaign: r.utmCampaign, count: r._count._all })),
   });

@@ -6,7 +6,7 @@ import { PLANS } from "@/lib/plans";
 import { marketingPageMeta } from "@/components/marketing/json-ld";
 
 export const metadata = marketingPageMeta({
-  title: "TEXT20 — 20% off Starter & Growth",
+  title: "TEXT20: 20% off Starter & Growth",
   description: "20% off your first three months on monthly Starter or Growth.",
   path: "/promo/text20",
   noIndex: true,

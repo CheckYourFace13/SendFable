@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { SendTimePlanner } from "@/components/marketing/send-time-planner";
-import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { JsonLd, marketingPageMeta, webApplicationJsonLd } from "@/components/marketing/json-ld";
 
 export const metadata = marketingPageMeta({
   title: "Send time planner",
   description:
-    "Pick a few reasonable email send windows for your audience and timezone. A starting point to test — not a guaranteed best time. No account required.",
+    "Pick a few reasonable email send windows for your audience and timezone. A starting point to test, not a guaranteed best time. No account required.",
   path: "/tools/send-time-planner",
 });
 
 export default function SendTimePlannerPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <JsonLd data={webApplicationJsonLd({ name: "Send time planner", path: "/tools/send-time-planner" })} />
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

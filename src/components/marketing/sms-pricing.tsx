@@ -8,9 +8,16 @@
  * (SmsPurchaseDisclosure), in checkout, billing, the usage dashboard and Terms.
  */
 
+import Link from "next/link";
 import { isSmsCodeEnabled, isSmsPublicEnabled } from "@/lib/sms/flags";
 import { Text20Hint } from "@/components/marketing/text20-hint";
-import { SMS_PLANS, SMS_PLAN_ORDER, formatCentsUsd, formatMicrosUsd } from "@/lib/sms/pricing";
+import {
+  SMS_ACTIVATION_FEE_CENTS,
+  SMS_PLANS,
+  SMS_PLAN_ORDER,
+  formatCentsUsd,
+  formatMicrosUsd,
+} from "@/lib/sms/pricing";
 
 export function SmsPricingSection() {
   if (!isSmsCodeEnabled() || !isSmsPublicEnabled()) return null;
@@ -20,7 +27,10 @@ export function SmsPricingSection() {
       <h2 className="text-center text-3xl font-bold tracking-tight">Text messaging plans</h2>
       <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">
         Add a dedicated business texting number and send text campaigns from the same place you
-        send email. Usage limits apply.
+        send email. Usage limits apply.{" "}
+        <Link href="/sms" className="font-medium text-coral underline-offset-2 hover:underline">
+          How Text works
+        </Link>
       </p>
       <div className="mt-10 grid gap-6 md:grid-cols-3">
         {SMS_PLAN_ORDER.map((key) => {
@@ -48,8 +58,9 @@ export function SmsPricingSection() {
         })}
       </div>
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Longer messages may use multiple segments. A one-time $99 activation fee, the monthly plan,
-        included incoming texts, and extra usage pricing are shown before you purchase.
+        Longer messages may use multiple segments. A one-time{" "}
+        {formatCentsUsd(SMS_ACTIVATION_FEE_CENTS)} activation fee, the monthly plan, included
+        incoming texts, and extra usage pricing are shown before you purchase.
       </p>
       <div className="mt-4 text-center">
         <Text20Hint />

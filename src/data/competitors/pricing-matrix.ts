@@ -486,6 +486,9 @@ export const COMPETITOR_MATRIX: PricingMatrixRow[] = [
   },
 ];
 
+/** Shown when a vendor's price at a list size is uncertain. Do not claim a number. */
+export const VARIES_LABEL = "Varies, verify current price";
+
 export const LIST_SIZE_PAGES = [500, 1_000, 2_500, 5_000, 10_000, 20_000, 40_000] as const;
 
 export function allMatrixRows(opts?: { smsPublic?: boolean }): PricingMatrixRow[] {
@@ -502,7 +505,7 @@ export function estimateMonthlyAt(
   contacts: number
 ): { price: number | null; label: string } {
   if (row.confidence === "varies" && row.id !== "sendfable") {
-    return { price: null, label: "Varies — verify current price" };
+    return { price: null, label: VARIES_LABEL };
   }
   const map = row.estimateAtContacts || {};
   const keys = Object.keys(map)
@@ -512,7 +515,7 @@ export function estimateMonthlyAt(
     if (contacts <= k) {
       const v = map[k];
       if (v === null || v === undefined) {
-        return { price: null, label: "Varies — verify current price" };
+        return { price: null, label: VARIES_LABEL };
       }
       return {
         price: v,
@@ -520,7 +523,7 @@ export function estimateMonthlyAt(
       };
     }
   }
-  return { price: null, label: "Varies — verify current price" };
+  return { price: null, label: VARIES_LABEL };
 }
 
 export function syncCatalogPricingDate(slug: string): string {

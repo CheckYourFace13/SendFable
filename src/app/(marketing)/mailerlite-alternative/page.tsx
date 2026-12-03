@@ -42,7 +42,7 @@ export default function MailerLiteAlternativePage() {
         MailerLite alternative: simple email without suite sprawl
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable is a strong MailerLite alternative when you want a narrow product —
+        SendFable is a strong MailerLite alternative when you want a narrow product —
         contacts, campaigns, forms, analytics — with published Free and Starter (${PLANS.STARTER.monthlyPrice}/mo)
         limits. Stay on MailerLite if you already rely on their websites, automations, or ecommerce-adjacent tools.
       </p>

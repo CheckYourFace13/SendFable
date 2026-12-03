@@ -125,6 +125,9 @@ export const ANALYTICS_EVENTS = [
   "lifecycle_email_opened",
   "lifecycle_email_clicked",
   "lifecycle_goal_completed",
+  // Free tools + public SMS page (safe props only, e.g. tool_name)
+  "sms_view",
+  "tool_used",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
@@ -155,6 +158,12 @@ export type AnalyticsContext = {
   referrerDomain?: string;
   deviceCategory?: "mobile" | "tablet" | "desktop" | "unknown";
   qaTraffic?: boolean;
+  /** navigator.webdriver from the client beacon (boolean only). */
+  webdriver?: boolean;
+  /** Server-set internal/team cookie marker. */
+  internalTraffic?: boolean;
+  /** Persisted classification for store-but-exclude funnels. */
+  automated?: boolean;
 };
 
 export function analyticsEnabled(): boolean {
@@ -188,11 +197,30 @@ export function scrubProps(props?: AnalyticsProps): Record<string, number | bool
 }
 
 const BOT_UA =
-  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|redditbot|applebot|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|claudebot|curl|wget|python-requests|httpclient|headless/i;
+  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|redditbot|applebot|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|claudebot|curl|wget|python-requests|httpclient|headless|headlesschrome|playwright|puppeteer|lighthouse|chrome-lighthouse|phantomjs/i;
 
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   if (!ua || ua.trim().length < 3) return true;
   return BOT_UA.test(ua);
+}
+
+/** Strong automation / team markers — store events, exclude from customer funnel. */
+export function isAutomatedTraffic(opts: {
+  ua?: string | null;
+  webdriver?: boolean;
+  internal?: boolean;
+  qaTraffic?: boolean;
+}): boolean {
+  if (opts.webdriver === true) return true;
+  if (opts.internal === true) return true;
+  if (opts.qaTraffic === true) return true;
+  if (isBotUserAgent(opts.ua)) return true;
+  return false;
+}
+
+export function isExcludedFromCustomerMetrics(props: Record<string, unknown> | null | undefined): boolean {
+  if (!props) return false;
+  return props.qa === true || props.automated === true || props.internal === true;
 }
 
 export function deviceCategoryFromUa(ua: string | null | undefined): AnalyticsContext["deviceCategory"] {
@@ -236,6 +264,9 @@ export function trackEvent(
     if (!name) return;
     const clean = scrubProps(props);
     if (ctx.qaTraffic) clean.qa = true;
+    if (ctx.internalTraffic) clean.internal = true;
+    if (ctx.webdriver === true) clean.webdriver = true;
+    if (ctx.automated) clean.automated = true;
     if (ctx.referrerDomain) clean.referrerDomain = ctx.referrerDomain.slice(0, 120);
     if (ctx.deviceCategory) clean.deviceCategory = ctx.deviceCategory;
     if (deliverImpl) {

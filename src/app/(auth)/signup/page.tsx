@@ -132,6 +132,7 @@ function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
@@ -141,12 +142,23 @@ function SignupForm() {
   const [liveDisplay, setLiveDisplay] = useState<"inline" | "popup">("inline");
   const [copied, setCopied] = useState(false);
 
+  function requireTermsAccepted(): boolean {
+    if (acceptedPolicies) {
+      setTermsError(null);
+      return true;
+    }
+    setTermsError("Please agree to the terms to continue");
+    try {
+      document.getElementById("accept-policies")?.focus();
+    } catch {
+      /* ignore */
+    }
+    return false;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!acceptedPolicies) {
-      toast.error("Please agree to the Terms, Acceptable Use, and Privacy Policy.");
-      return;
-    }
+    if (!requireTermsAccepted()) return;
     setLoading(true);
     try {
       const res = await fetch("/api/auth/signup", {
@@ -292,10 +304,7 @@ function SignupForm() {
 
   async function handleMagic(e: React.FormEvent) {
     e.preventDefault();
-    if (!acceptedPolicies) {
-      toast.error("Please agree to the Terms, Acceptable Use, and Privacy Policy.");
-      return;
-    }
+    if (!requireTermsAccepted()) return;
     setLoading(true);
     try {
       const create = await fetch("/api/auth/signup", {
@@ -373,35 +382,53 @@ function SignupForm() {
   }
 
   const policyCheckbox = (
-    <div className="flex items-start gap-3 rounded-lg border border-ink/10 bg-parchment/50 p-3">
-      <Checkbox
-        id="accept-policies"
-        checked={acceptedPolicies}
-        onCheckedChange={(v) => setAcceptedPolicies(v === true)}
-        className="mt-0.5"
-      />
-      <Label htmlFor="accept-policies" className="text-xs font-normal leading-relaxed text-ink/80">
-        I agree to the{" "}
-        <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
-          Terms of Service
-        </Link>
-        , including the{" "}
-        <Link href="/acceptable-use" className="underline underline-offset-2 hover:text-ink">
-          Acceptable Use Policy
-        </Link>
-        , the{" "}
-        <Link href="/refund-policy" className="underline underline-offset-2 hover:text-ink">
-          Billing &amp; Refund Policy
-        </Link>
-        , and the{" "}
-        <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
-          Privacy Policy
-        </Link>
-        .
-        {planIntent
-          ? " Nothing is charged until you confirm a plan at checkout."
-          : " The Free plan does not create a paid subscription or automatic renewal."}
-      </Label>
+    <div
+      className={cn(
+        "rounded-lg border bg-parchment/50 p-3",
+        termsError ? "border-coral" : "border-ink/10"
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id="accept-policies"
+          checked={acceptedPolicies}
+          onCheckedChange={(v) => {
+            const next = v === true;
+            setAcceptedPolicies(next);
+            if (next) setTermsError(null);
+          }}
+          className="mt-0.5"
+          aria-invalid={termsError ? true : undefined}
+          aria-describedby={termsError ? "accept-policies-error" : undefined}
+        />
+        <Label htmlFor="accept-policies" className="text-xs font-normal leading-relaxed text-ink/80">
+          I agree to the{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
+            Terms of Service
+          </Link>
+          , including the{" "}
+          <Link href="/acceptable-use" className="underline underline-offset-2 hover:text-ink">
+            Acceptable Use Policy
+          </Link>
+          , the{" "}
+          <Link href="/refund-policy" className="underline underline-offset-2 hover:text-ink">
+            Billing &amp; Refund Policy
+          </Link>
+          , and the{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+            Privacy Policy
+          </Link>
+          .
+          {planIntent
+            ? " Nothing is charged until you confirm a plan at checkout."
+            : " The Free plan does not create a paid subscription or automatic renewal."}
+        </Label>
+      </div>
+      {termsError ? (
+        <p id="accept-policies-error" role="alert" className="mt-2 text-xs font-medium text-coral-solid">
+          {termsError}
+        </p>
+      ) : null}
     </div>
   );
 
@@ -419,8 +446,8 @@ function SignupForm() {
                   : ""
               }`
             : tryToken
-              ? `Make this signup live. ${freePlanPromise()} Any email address works. No credit card required.`
-              : `${freePlanPromise()} Any email address works. No credit card required.`}
+              ? `Make this signup live. ${freePlanPromise()}. Any email address works. No credit card required.`
+              : `${freePlanPromise()}. Any email address works. No credit card required.`}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -457,12 +484,7 @@ function SignupForm() {
                   placeholder="At least 8 characters"
                 />
               </div>
-              <Button
-                type="submit"
-                className={cn("w-full", ctaClass)}
-                loading={loading}
-                disabled={!acceptedPolicies}
-              >
+              <Button type="submit" className={cn("w-full", ctaClass)} loading={loading}>
                 Create account
               </Button>
             </form>
@@ -481,12 +503,7 @@ function SignupForm() {
                   placeholder="you@company.com"
                 />
               </div>
-              <Button
-                type="submit"
-                className={cn("w-full", ctaClass)}
-                loading={loading}
-                disabled={!acceptedPolicies}
-              >
+              <Button type="submit" className={cn("w-full", ctaClass)} loading={loading}>
                 Email me a sign-in link
               </Button>
               <p className="text-center text-xs text-ink/70">

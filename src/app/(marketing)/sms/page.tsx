@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
+import { Faq } from "@/components/marketing/faq";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { SmsPricingSection } from "@/components/marketing/sms-pricing";
 import { Button } from "@/components/ui/button";
-import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { JsonLd, faqJsonLd, marketingPageMeta } from "@/components/marketing/json-ld";
 import { isSmsCodeEnabled, isSmsPublicEnabled } from "@/lib/sms/flags";
 import {
   SMS_ACTIVATION_FEE_CENTS,
@@ -12,16 +13,32 @@ import {
   formatCentsUsd,
   formatMicrosUsd,
 } from "@/lib/sms/pricing";
+import { SmsViewBeacon } from "@/components/marketing/sms-view-beacon";
 
 export const dynamic = "force-dynamic";
+
+const SMS_FAQS = [
+  {
+    q: "What is the activation fee?",
+    a: `Text requires a one-time ${formatCentsUsd(SMS_ACTIVATION_FEE_CENTS)} activation fee before carrier registration and number provisioning. The fee and plan details are shown in billing before you pay.`,
+  },
+  {
+    q: "How do STOP and HELP work?",
+    a: "Only message people who opted in for SMS. STOP ends texts for that contact. HELP returns support instructions. Email-only accounts stay email-only until you add Text.",
+  },
+  {
+    q: "What is an SMS segment?",
+    a: `Carriers bill SMS in segments. Short messages usually use one segment. Longer messages may use more. Current outbound rates: Text Entry ${formatMicrosUsd(BigInt(SMS_PLANS.TEXT_ENTRY.outboundSegmentPriceMicros))}, Text Essentials ${formatMicrosUsd(BigInt(SMS_PLANS.TEXT_ESSENTIALS.outboundSegmentPriceMicros))}, Text Advantage ${formatMicrosUsd(BigInt(SMS_PLANS.TEXT_ADVANTAGE.outboundSegmentPriceMicros))} per outbound segment.`,
+  },
+];
 
 export async function generateMetadata() {
   if (!isSmsCodeEnabled() || !isSmsPublicEnabled()) {
     return { title: "Text messaging", robots: { index: false, follow: false } };
   }
   return marketingPageMeta({
-    title: "SendFable Text — Email, Text, or Both",
-    description: `Add SendFable Text to collect and message opted-in contacts. Three plans from ${formatCentsUsd(SMS_PLANS.TEXT_ENTRY.monthlyPriceCents)}/mo plus per-segment pricing. ${formatCentsUsd(SMS_ACTIVATION_FEE_CENTS)} activation.`,
+    title: "SMS and email marketing for small businesses · SendFable",
+    description: `SendFable Text lets small businesses use SMS and email from the same contact list. Plans from ${formatCentsUsd(SMS_PLANS.TEXT_ENTRY.monthlyPriceCents)}/mo plus per-segment pricing. ${formatCentsUsd(SMS_ACTIVATION_FEE_CENTS)} activation.`,
     path: "/sms",
   });
 }
@@ -31,6 +48,8 @@ export default function SmsProductPage() {
 
   return (
     <div className="editorial-bg">
+      <SmsViewBeacon />
+      <JsonLd data={faqJsonLd(SMS_FAQS)} />
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <Breadcrumbs
           items={[
@@ -38,15 +57,13 @@ export default function SmsProductPage() {
             { label: "Text messaging", href: "/sms", current: true },
           ]}
         />
-        <p className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          SendFable
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">SendFable Text</p>
         <h1 className="mt-3 font-display text-display-lg text-ink text-balance">
           Text messaging for the same audience you already email
         </h1>
         <p className="mt-4 text-lg text-charcoal/80">
-          SendFable Text lets you send short, permission-based SMS from the same workspace as email.
-          One contact list. One campaign flow. Choose Email, Text, or Both.
+          SendFable Text lets small businesses use SMS and email marketing from the same contact
+          system and list. One workspace, one campaign flow, and you choose Email, Text, or Both.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg" className="bg-coral-solid text-white hover:bg-coral-hover">
@@ -98,6 +115,11 @@ export default function SmsProductPage() {
           Advantage {formatMicrosUsd(BigInt(SMS_PLANS.TEXT_ADVANTAGE.outboundSegmentPriceMicros))}.
           Longer messages may use multiple segments.
         </p>
+
+        <h2 className="mt-12 font-display text-2xl text-ink">Text FAQ</h2>
+        <div className="mt-4">
+          <Faq items={SMS_FAQS} />
+        </div>
       </section>
 
       <SmsPricingSection />

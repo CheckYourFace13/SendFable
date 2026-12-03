@@ -8,7 +8,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 export const metadata = marketingPageMeta({
   title: "Email marketing without a Gmail account",
   description:
-    "Run email marketing with any work email on SendFable — no Google login required. Send from Gmail addresses via From-rewrite, or authenticate your own domain.",
+    "Run email marketing with any work email on SendFable: no Google login required. Send from Gmail addresses via From-rewrite, or authenticate your own domain.",
   path: "/email-marketing-without-gmail",
 });
 

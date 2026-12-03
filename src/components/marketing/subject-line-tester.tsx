@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { assessSubjectLine } from "@/lib/tools/subject-line";
+import { useToolUsedOnce } from "@/components/marketing/use-tool-used";
 
 export function SubjectLineTester() {
   const [subject, setSubject] = useState("");
   const result = assessSubjectLine(subject);
   const hasInput = subject.trim().length > 0;
+  useToolUsedOnce("subject_line_tester", hasInput, 1200);
 
   return (
     <div className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-8">

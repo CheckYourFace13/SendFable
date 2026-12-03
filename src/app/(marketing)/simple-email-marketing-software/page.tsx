@@ -7,7 +7,7 @@ import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 export const metadata = marketingPageMeta({
   title: "Simple email marketing software",
   description:
-    "Simple email marketing means contacts, campaigns, forms, and results — without CRM pipelines, ecommerce suites, or creator monetization tooling.",
+    "Simple email marketing means contacts, campaigns, forms, and results, without CRM pipelines, ecommerce suites, or creator monetization tooling.",
   path: "/simple-email-marketing-software",
 });
 
@@ -24,7 +24,7 @@ export default function Page() {
         Simple email marketing software
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: {SENDFABLE_FACTS.positioning} {SENDFABLE_FACTS.supportingMessage}
+        {SENDFABLE_FACTS.positioning} {SENDFABLE_FACTS.supportingMessage}
       </p>
       <h2 className="mt-10 text-xl font-semibold">What “simple” includes</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700">
@@ -52,7 +52,7 @@ export default function Page() {
           How it works
         </Link>{" "}
         ·{" "}
-        <Link className="text-coral hover:underline" href="/email-marketing-without-crm">
+        <Link className="text-coral hover:underline" href="/email-marketing-for-small-business">
           Email without CRM
         </Link>
       </p>

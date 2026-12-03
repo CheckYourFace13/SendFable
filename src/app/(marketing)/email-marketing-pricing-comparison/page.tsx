@@ -18,7 +18,7 @@ const year = new Date().getFullYear();
 export const metadata = marketingPageMeta({
   title: `Email Marketing Pricing Comparison (${year})`,
   description:
-    "Compare SendFable with Mailchimp, Constant Contact, Brevo, MailerLite, Klaviyo and others — dated public pricing plus an interactive calculator.",
+    "Compare SendFable with Mailchimp, Constant Contact, Brevo, MailerLite, Klaviyo and others: dated public pricing plus an interactive calculator.",
   path: "/email-marketing-pricing-comparison",
 });
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { SubjectLineTester } from "@/components/marketing/subject-line-tester";
-import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { JsonLd, marketingPageMeta, webApplicationJsonLd } from "@/components/marketing/json-ld";
 
 export const metadata = marketingPageMeta({
   title: "Subject line tester",
@@ -14,6 +14,7 @@ export const metadata = marketingPageMeta({
 export default function SubjectLineTesterPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <JsonLd data={webApplicationJsonLd({ name: "Subject line tester", path: "/tools/subject-line-tester" })} />
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

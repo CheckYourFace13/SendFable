@@ -8,7 +8,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata = marketingPageMeta({
   title: "Mailchimp alternative for small business",
   description:
-    "SendFable is a Mailchimp alternative for small businesses that want simple campaigns and transparent pricing — without pretending to match every suite feature.",
+    "SendFable is a Mailchimp alternative for small businesses that want simple campaigns and transparent pricing, without pretending to match every suite feature.",
   path: "/mailchimp-alternative-for-small-business",
 });
 
@@ -25,7 +25,7 @@ export default function Page() {
         Mailchimp alternative for small business
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: {SENDFABLE_FACTS.positioning} Start free with {PLANS.FREE.contactCap} contacts
+        {SENDFABLE_FACTS.positioning} Start free with {PLANS.FREE.contactCap} contacts
         and {PLANS.FREE.emailsPerMonth.toLocaleString()} emails/month — no credit card required.
       </p>
       <p className="mt-4 text-sm text-slate-700">

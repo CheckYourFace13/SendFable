@@ -8,7 +8,7 @@ import { PLANS } from "@/lib/plans";
 export const metadata = marketingPageMeta({
   title: "Email newsletter software for small businesses",
   description:
-    "SendFable is email newsletter software for small businesses: contacts, templates, campaigns, and managed delivery — free to start, no credit card.",
+    "SendFable is email newsletter software for small businesses: contacts, templates, campaigns, and managed delivery, free to start, no credit card.",
   path: "/email-newsletter-software",
 });
 
@@ -40,7 +40,7 @@ export default function EmailNewsletterSoftwarePage() {
         Email newsletter software that stays out of the way
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: SendFable is email newsletter software for small businesses — import people who
+        SendFable is email newsletter software for small businesses — import people who
         opted in, write a clear message, send through managed delivery, and see what worked.
       </p>
 

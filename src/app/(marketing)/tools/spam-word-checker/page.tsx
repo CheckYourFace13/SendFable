@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { SpamWordChecker } from "@/components/marketing/spam-word-checker";
-import { marketingPageMeta } from "@/components/marketing/json-ld";
+import { JsonLd, marketingPageMeta, webApplicationJsonLd } from "@/components/marketing/json-ld";
 
 export const metadata = marketingPageMeta({
   title: "Spam word checker",
@@ -14,6 +14,7 @@ export const metadata = marketingPageMeta({
 export default function SpamWordCheckerPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <JsonLd data={webApplicationJsonLd({ name: "Spam word checker", path: "/tools/spam-word-checker" })} />
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

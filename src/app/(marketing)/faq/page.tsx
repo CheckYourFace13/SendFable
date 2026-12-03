@@ -10,7 +10,7 @@ import { isSmsPublicEnabled } from "@/lib/sms/flags";
 import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 
 const baseMetadata = marketingPageMeta({
-  title: "FAQ — Email, text, and Scribe",
+  title: "FAQ: Email, text, and Scribe",
   description:
     "Answers about SendFable’s free plan, Email/Text/Both, Scribe, signup tools, domains, limits, and cancellation.",
   path: "/faq",

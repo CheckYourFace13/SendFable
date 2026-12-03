@@ -9,7 +9,7 @@ import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 export const metadata = marketingPageMeta({
   title: "Compare email marketing tools",
   description:
-    "SendFable vs Mailchimp, MailerLite, Brevo, ActiveCampaign, HubSpot, and more — with dated pricing snapshots and clear use-case winners.",
+    "SendFable vs Mailchimp, MailerLite, Brevo, ActiveCampaign, HubSpot, and more, with dated pricing snapshots and clear use-case winners.",
   path: "/compare",
 });
 

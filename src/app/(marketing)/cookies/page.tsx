@@ -11,7 +11,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 export const metadata = marketingPageMeta({
   title: "Cookie disclosure",
   description:
-    "Cookies and similar technologies used by SendFable — first-party session, CSRF, and workspace preference cookies only.",
+    "Cookies and similar technologies used by SendFable: first-party session, CSRF, and workspace preference cookies only.",
   path: "/cookies",
 });
 

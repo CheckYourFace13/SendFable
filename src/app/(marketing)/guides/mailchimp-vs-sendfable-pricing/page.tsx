@@ -14,7 +14,7 @@ export default function MailchimpVsSendFablePricingGuide() {
       title="Mailchimp vs SendFable pricing"
       description="Honest pricing comparison guide."
       updated="2026-07-29"
-      lead={`Direct answer: SendFable lists Free $${PLANS.FREE.monthlyPrice}, Starter $${PLANS.STARTER.monthlyPrice}/mo, Growth $${PLANS.GROWTH.monthlyPrice}/mo, Pro $${PLANS.PRO.monthlyPrice}/mo, and Pro Plus $${PLANS.PRO_PLUS.monthlyPrice}/mo. Mailchimp Standard often starts near ~$20/mo at small contact tiers and rises with list size — promotions and overages change, so treat competitor figures as approximate.`}
+      lead={`SendFable lists Free $${PLANS.FREE.monthlyPrice}, Starter $${PLANS.STARTER.monthlyPrice}/mo, Growth $${PLANS.GROWTH.monthlyPrice}/mo, Pro $${PLANS.PRO.monthlyPrice}/mo, and Pro Plus $${PLANS.PRO_PLUS.monthlyPrice}/mo. Mailchimp Standard often starts near ~$20/mo at small contact tiers and rises with list size — promotions and overages change, so treat competitor figures as approximate.`}
       sections={[
         {
           heading: "How to compare fairly",

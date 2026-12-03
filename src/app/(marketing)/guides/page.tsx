@@ -4,7 +4,7 @@ import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { marketingPageMeta } from "@/components/marketing/json-ld";
 
 export const metadata = marketingPageMeta({
-  title: "Guides — email marketing how-tos",
+  title: "Guides: email marketing how-tos",
   description:
     "Practical SendFable guides: list building, deliverability, CAN-SPAM, Mailchimp export/import, and how often to email customers.",
   path: "/guides",

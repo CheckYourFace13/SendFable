@@ -39,6 +39,8 @@ const PUBLIC_BY_DESIGN = new Set([
   "webhooks/stripe", // Stripe signature verified
   "webhooks/telnyx", // Telnyx signature verified; 404 while inbound flag off
   "analytics/event", // first-party beacon; rate-limited; no PII; gated by ANALYTICS_ENABLED
+  "analytics/mark-internal", // server secret sets httpOnly internal cookie; 401 without secret
+  "lifecycle/unsubscribe", // signed lifecycle opt-out token; no session auth
   "partners/apply", // public partner application; honeypot + rate limit
 ]);
 

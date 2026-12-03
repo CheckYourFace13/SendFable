@@ -63,7 +63,7 @@ export default function Page() {
     <IndustryMailchimpAlt
       path="/mailchimp-alternative-for-restaurants"
       title="Mailchimp alternative for restaurants"
-      audience="Direct answer: SendFable may be the better fit for restaurants that need weekly specials, holiday hours, and event emails without a marketing suite. Mailchimp may fit better if you already rely on its automations or agency templates."
+      audience="SendFable may be the better fit for restaurants that need weekly specials, holiday hours, and event emails without a marketing suite. Mailchimp may fit better if you already rely on its automations or agency templates."
       examples={[
         "Tuesday prix-fixe announcement with a clear reservation CTA",
         "Sold-out night waitlist follow-up to consented guests",

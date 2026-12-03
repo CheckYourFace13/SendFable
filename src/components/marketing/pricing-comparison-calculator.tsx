@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   allMatrixRows,
   estimateMonthlyAt,
+  LIST_SIZE_PAGES,
   PRICING_MATRIX_VERIFIED,
   type PricingMatrixRow,
 } from "@/data/competitors/pricing-matrix";
@@ -22,11 +23,16 @@ export function PricingComparisonCalculator({ smsPublic = false }: { smsPublic?:
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
   const [needs, setNeeds] = useState<Needs>("simple");
   const tracked = useRef(false);
+  const toolUsedSent = useRef(false);
 
   useEffect(() => {
     if (!tracked.current) {
       tracked.current = true;
       return;
+    }
+    if (!toolUsedSent.current) {
+      toolUsedSent.current = true;
+      trackClientEvent("tool_used", { tool_name: "email_pricing_calculator" });
     }
     trackClientEvent("pricing_comparison_use", {
       contacts,
@@ -44,6 +50,14 @@ export function PricingComparisonCalculator({ smsPublic = false }: { smsPublic?:
     billing === "annual" && sf.plan !== "FREE"
       ? Math.round((PLANS[sf.plan].yearlyPrice / 12) * 100) / 100
       : sfMonthly;
+
+  const nearestListSize = useMemo(
+    () =>
+      (LIST_SIZE_PAGES as readonly number[]).reduce((best, n) =>
+        Math.abs(n - contacts) < Math.abs(best - contacts) ? n : best
+      ),
+    [contacts]
+  );
 
   const comparisons = useMemo(() => {
     return rows
@@ -163,6 +177,17 @@ export function PricingComparisonCalculator({ smsPublic = false }: { smsPublic?:
           Start free — no credit card
         </Link>
       </div>
+
+      <p className="mt-4 text-sm">
+        <Link
+          href={`/email-marketing-cost/${nearestListSize}-contacts`}
+          className="font-medium text-coral hover:underline"
+        >
+          {nearestListSize === contacts
+            ? `Email marketing cost at ${contacts.toLocaleString()} contacts`
+            : `Closest list-size page: ${nearestListSize.toLocaleString()} contacts`}
+        </Link>
+      </p>
 
       <ul className="mt-8 space-y-3 md:hidden">
         {comparisons.map(({ row, est, monthlyDiff }) => (

@@ -113,6 +113,29 @@ export function softwareApplicationJsonLd() {
   };
 }
 
+/** WebApplication for a free in-browser tool page. */
+export function webApplicationJsonLd(opts: {
+  name: string;
+  path: string;
+  description?: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: opts.name,
+    url: appUrl(opts.path),
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    isAccessibleForFree: true,
+    ...(opts.description ? { description: opts.description } : {}),
+    publisher: {
+      "@type": "Organization",
+      name: "SendFable",
+      url: appUrl("/"),
+    },
+  };
+}
+
 export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",

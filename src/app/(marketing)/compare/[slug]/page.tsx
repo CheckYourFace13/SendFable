@@ -20,7 +20,7 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
     const year = new Date().getFullYear();
     return marketingPageMeta({
       title: `${pair.title} vs SendFable (${year})`,
-      description: `Honest ${pair.title} comparison for small businesses — strengths of each tool, where SendFable fits as a simpler third option.`,
+      description: `Honest ${pair.title} comparison for small businesses: strengths of each tool, where SendFable fits as a simpler third option.`,
       path: `/compare/${pair.slug}`,
     });
   }

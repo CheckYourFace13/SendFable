@@ -3,7 +3,7 @@ import { GuidePage, guideMetadata } from "@/components/marketing/guide-page";
 export const metadata = guideMetadata(
   "/guides/best-mailchimp-alternative-for-small-businesses",
   "Best Mailchimp alternative for small businesses (2026)",
-  "How to choose a Mailchimp alternative for a small business: permissioned lists, sender setup, predictable pricing, and when SendFable is a fit — without fake savings claims."
+  "How to choose a Mailchimp alternative for a small business: permissioned lists, sender setup, predictable pricing, and when SendFable is a fit, without fake savings claims."
 );
 
 export default function BestMailchimpAltGuide() {
@@ -13,7 +13,7 @@ export default function BestMailchimpAltGuide() {
       title="Best Mailchimp alternative for small businesses"
       description="A practical evaluation guide for small teams considering a switch."
       updated="2026-07-29"
-      lead="Direct answer: the best Mailchimp alternative for a small business is the tool that keeps a permission-based list, verifies a recognizable sender, sends clear campaigns, and stays on a predictable budget — without forcing a CRM you will not use. SendFable is built for that workflow. Compare features and dated pricing before you switch; no ESP honestly guarantees inbox placement or permanent savings."
+      lead="The best Mailchimp alternative for a small business is the tool that keeps a permission-based list, verifies a recognizable sender, sends clear campaigns, and stays on a predictable budget — without forcing a CRM you will not use. SendFable is built for that workflow. Compare features and dated pricing before you switch; no ESP honestly guarantees inbox placement or permanent savings."
       sections={[
         {
           heading: "What “best” should mean for a small business",

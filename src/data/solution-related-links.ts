@@ -10,7 +10,7 @@ export const SOLUTION_RELATED_LINKS: Record<
     { href: "/pricing", label: "Plans & limits" },
   ],
   "/solutions/restaurants": [
-    { href: "/mailchimp-alternative-for-restaurants", label: "Mailchimp alternative for restaurants" },
+    { href: "/mailchimp-alternative", label: "Mailchimp alternative" },
     { href: "/templates", label: "Restaurant-ready templates" },
     { href: "/deliverability", label: "Deliverability checklist" },
     { href: "/signup", label: "Start free" },
@@ -22,13 +22,13 @@ export const SOLUTION_RELATED_LINKS: Record<
     { href: "/pricing", label: "See pricing" },
   ],
   "/solutions/nonprofits": [
-    { href: "/mailchimp-alternative-for-nonprofits", label: "Mailchimp alternative for nonprofits" },
+    { href: "/mailchimp-alternative", label: "Mailchimp alternative" },
     { href: "/solutions/local-events", label: "Local events & fundraisers" },
     { href: "/email-marketing-for-small-business", label: "Email for small teams" },
     { href: "/pricing", label: "Free plan details" },
   ],
   "/solutions/real-estate": [
-    { href: "/email-marketing-without-crm", label: "Email without a CRM suite" },
+    { href: "/email-marketing-for-small-business", label: "Email without a CRM suite" },
     { href: "/how-sendfable-works", label: "How SendFable works" },
     { href: "/deliverability", label: "Inbox placement basics" },
     { href: "/signup", label: "Create account" },
@@ -52,7 +52,7 @@ export const SOLUTION_RELATED_LINKS: Record<
     { href: "/pricing", label: "Event-season pricing" },
   ],
   "/solutions/professional-services": [
-    { href: "/email-marketing-without-crm", label: "Skip the CRM bloat" },
+    { href: "/email-marketing-for-small-business", label: "Skip the CRM bloat" },
     { href: "/compare/mailchimp", label: "vs Mailchimp" },
     { href: "/how-sendfable-works", label: "Product walkthrough" },
     { href: "/signup", label: "Start writing free" },

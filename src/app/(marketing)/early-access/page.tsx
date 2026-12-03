@@ -6,7 +6,7 @@ import { PLANS } from "@/lib/plans";
 
 export const metadata = {
   title: "Start free",
-  description: `Create your free SendFable account — ${PLANS.FREE.contactCap} contacts, no credit card required.`,
+  description: `Create your free SendFable account: ${PLANS.FREE.contactCap} contacts, no credit card required.`,
 };
 
 export const dynamic = "force-dynamic";

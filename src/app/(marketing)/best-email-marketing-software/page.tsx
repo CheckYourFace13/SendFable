@@ -75,7 +75,7 @@ export default function BestEmailMarketingPage() {
         Best email marketing software by use case
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: there is no single best tool. {SENDFABLE_FACTS.positioning} Other products win
+        There is no single best tool. {SENDFABLE_FACTS.positioning} Other products win
         when you need CRM, ecommerce automation, creators tooling, or webinars.
       </p>
       <p className="mt-2 text-sm text-ink/55">

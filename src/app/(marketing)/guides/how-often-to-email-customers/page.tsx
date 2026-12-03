@@ -13,7 +13,7 @@ export default function HowOftenToEmailGuide() {
       title="How often should small businesses email?"
       description="Cadence advice for shops, restaurants, and service businesses — grounded in permission and usefulness, not vanity volume."
       updated="2026-08-24"
-      lead="Direct answer: most small businesses do well with one useful email per week, or two short ones if each has a clear reason (specials + event). Monthly is fine if you only have monthly news. Silence for months teaches people to ignore you; daily blasts teach them to unsubscribe."
+      lead="Most small businesses do well with one useful email per week, or two short ones if each has a clear reason (specials + event). Monthly is fine if you only have monthly news. Silence for months teaches people to ignore you; daily blasts teach them to unsubscribe."
       sections={[
         {
           heading: "Start from the reason, not a calendar",
@@ -44,6 +44,7 @@ export default function HowOftenToEmailGuide() {
       ]}
       related={[
         { href: "/email-marketing-for-small-business", label: "Email for small business playbook" },
+        { href: "/tools/send-time-planner", label: "Send time planner: two windows to test" },
         { href: "/solutions/restaurants", label: "Restaurant email plays" },
         { href: "/guides/build-email-list-without-buying", label: "Build a list without buying one" },
         { href: "/signup", label: "Start writing free" },

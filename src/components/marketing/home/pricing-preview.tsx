@@ -183,6 +183,13 @@ export function PricingPreview({
           <Link href="/pricing" className="font-medium text-coral motion-underline">
             See full pricing details
           </Link>
+          {" · "}
+          <Link
+            href="/tools/email-pricing-calculator"
+            className="font-medium text-coral motion-underline"
+          >
+            Email pricing calculator
+          </Link>
         </p>
       )}
     </div>

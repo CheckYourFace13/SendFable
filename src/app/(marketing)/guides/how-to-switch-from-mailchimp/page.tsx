@@ -13,7 +13,7 @@ export default function HowToSwitchFromMailchimpGuide() {
       title="How to switch from Mailchimp"
       description="A permission-first checklist for moving your email program without buying lists or re-subscribing people who opted out."
       updated="2026-07-29"
-      lead="Direct answer: switching from Mailchimp means exporting contacts you have permission to email, cleaning unsubscribed and bad addresses, importing into the new ESP, verifying your sender and mailing address, sending a test, then canceling Mailchimp only after a successful small campaign. Do not import data you lack permission to use."
+      lead="Switching from Mailchimp means exporting contacts you have permission to email, cleaning unsubscribed and bad addresses, importing into the new ESP, verifying your sender and mailing address, sending a test, then canceling Mailchimp only after a successful small campaign. Do not import data you lack permission to use."
       sections={[
         {
           heading: "Before you export",

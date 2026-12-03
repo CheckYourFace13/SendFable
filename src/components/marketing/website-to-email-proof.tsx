@@ -56,7 +56,7 @@ export function WebsiteToEmailProof() {
               </div>
             </div>
             <h3 className="mt-3 font-display text-xl text-ink">Weekend Special</h3>
-            <p className="mt-1 text-sm text-ink/70">October 10–12 · Pumpkin latte · $4.95</p>
+            <p className="mt-1 text-sm text-ink/70">Sat–Sun · House latte · $4.95</p>
             <p className="mt-2 text-sm text-ink/60">
               In the cafe this weekend. Dine in or take it to go.
             </p>
@@ -80,9 +80,9 @@ export function WebsiteToEmailProof() {
               </div>
             </div>
             <h3 className="mt-3 font-display text-xl text-ink">Weekend Special</h3>
-            <p className="mt-1 text-sm font-medium text-ink">October 10–12 · $4.95</p>
+            <p className="mt-1 text-sm font-medium text-ink">Sat–Sun · $4.95</p>
             <p className="mt-2 text-sm text-ink/65">
-              Harbor &amp; Rye&apos;s pumpkin latte is on for the weekend.
+              Harbor &amp; Rye&apos;s house latte is on for the weekend.
             </p>
             <p className="mt-3 inline-block rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-white">
               See the special

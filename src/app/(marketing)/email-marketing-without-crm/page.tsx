@@ -6,7 +6,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 export const metadata = marketingPageMeta({
   title: "Email marketing without CRM",
   description:
-    "You do not need a CRM suite to send great email. Use SendFable for campaigns, lists, and forms — keep CRM elsewhere if you need it.",
+    "You do not need a CRM suite to send great email. Use SendFable for campaigns, lists, and forms. Keep CRM elsewhere if you need it.",
   path: "/email-marketing-without-crm",
 });
 
@@ -23,7 +23,7 @@ export default function Page() {
         Email marketing without a CRM
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: many small businesses only need contacts, tags, segments, forms, and campaigns.
+        Many small businesses only need contacts, tags, segments, forms, and campaigns.
         A CRM helps when you manage sales pipelines — it is optional for newsletter and promo email.
       </p>
       <p className="mt-4 text-sm text-slate-700">

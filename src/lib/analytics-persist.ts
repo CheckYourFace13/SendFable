@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import {
   analyticsRetentionDays,
+  isExcludedFromCustomerMetrics,
   registerAnalyticsDeliver,
   type AnalyticsContext,
   type AnalyticsEvent,
@@ -54,7 +55,9 @@ export async function funnelCounts(days = 30, opts?: { excludeQa?: boolean }) {
   const counts: Record<string, number> = {};
   for (const row of rows) {
     const props = (row.props || {}) as Record<string, unknown>;
-    if (opts?.excludeQa !== false && props.qa === true) continue;
+    if (opts?.excludeQa !== false) {
+      if (props.qa === true || props.automated === true || props.internal === true) continue;
+    }
     counts[row.event] = (counts[row.event] || 0) + 1;
   }
   return counts as Record<AnalyticsEvent | string, number>;
@@ -67,4 +70,22 @@ export async function pruneAnalyticsOlderThanRetention(): Promise<number> {
     where: { createdAt: { lt: cutoff } },
   });
   return res.count;
+}
+
+/** Count analytics events for customer metrics, excluding qa/automated/internal. */
+export async function countCustomerAnalyticsEvents(where: {
+  event?: string | { in: string[] };
+  createdAt?: { gte: Date };
+  path?: { startsWith?: string; equals?: string };
+}): Promise<number> {
+  const rows = await prisma.productAnalyticsEvent.findMany({
+    where,
+    select: { props: true },
+  });
+  let n = 0;
+  for (const row of rows) {
+    if (isExcludedFromCustomerMetrics((row.props || {}) as Record<string, unknown>)) continue;
+    n += 1;
+  }
+  return n;
 }

@@ -3,10 +3,38 @@ import { appUrl } from "@/lib/utils";
 import { listPublicCompetitors } from "@/data/competitors";
 import {
   LIST_SIZE_PAGES,
+  PRICING_MATRIX_VERIFIED,
   migrateSlugs,
   pairComparisons,
 } from "@/data/competitors/pricing-matrix";
+import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 import { PLATFORM_TEMPLATES } from "@/lib/platform-templates";
+
+/** Truthful lastmod only — never request/build/deploy time. */
+function truthfulLastmod(path: string): Date | undefined {
+  const facts = new Date(`${SENDFABLE_FACTS.lastUpdated}T00:00:00.000Z`);
+  const matrix = new Date(`${PRICING_MATRIX_VERIFIED}T00:00:00.000Z`);
+  if (
+    path === "/pricing" ||
+    path === "/email-marketing-cost" ||
+    path.startsWith("/email-marketing-cost/") ||
+    path === "/email-marketing-pricing-comparison" ||
+    path === "/tools/email-pricing-calculator" ||
+    path.startsWith("/compare/")
+  ) {
+    return matrix;
+  }
+  if (
+    path === "/mailchimp-alternative" ||
+    path === "/mailchimp-pricing-alternative" ||
+    path === "/features" ||
+    path === "/sms" ||
+    path === "/automated-email-marketing"
+  ) {
+    return facts;
+  }
+  return undefined;
+}
 
 /** Avoid indefinitely serving a stale build-time sitemap snapshot. */
 export const dynamic = "force-dynamic";
@@ -38,7 +66,6 @@ export const SITEMAP_PATHS = [
   "/integrations/squarespace",
   "/email-marketing-guide",
   "/email-marketing-for-small-business",
-  "/email-marketing-without-crm",
   "/simple-email-marketing-software",
   "/best-email-marketing-software",
   "/resources",
@@ -53,10 +80,6 @@ export const SITEMAP_PATHS = [
   "/mailchimp-alternative",
   "/mailerlite-alternative",
   "/constant-contact-alternative",
-  "/mailchimp-alternative-for-small-business",
-  "/mailchimp-alternative-for-restaurants",
-  "/mailchimp-alternative-for-nonprofits",
-  "/mailchimp-alternative-for-local-business",
   "/mailchimp-pricing-alternative",
   // Canonical guides only — redirected Mailchimp aliases stay in next.config, not here.
   "/guides/export-contacts-from-mailchimp",
@@ -103,22 +126,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...costPaths,
     ...templatePaths,
   ];
-  // Omit lastmod rather than stamping request time as freshness.
-  return paths.map((path) => ({
-    url: appUrl(path),
-    changeFrequency:
-      path === "/"
-        ? "weekly"
-        : path === "/changelog"
+  // Prefer omitting lastmod over fake request/build timestamps.
+  return paths.map((path) => {
+    const lastModified = truthfulLastmod(path);
+    return {
+      url: appUrl(path),
+      ...(lastModified ? { lastModified } : {}),
+      changeFrequency:
+        path === "/"
           ? "weekly"
-          : "monthly",
-    priority:
-      path === "/"
-        ? 1
-        : path === "/email-marketing-pricing-comparison"
-          ? 0.85
-          : path.startsWith("/solutions/") || path.startsWith("/compare/")
-            ? 0.6
-            : 0.7,
-  }));
+          : path === "/changelog"
+            ? "weekly"
+            : "monthly",
+      priority:
+        path === "/"
+          ? 1
+          : path === "/email-marketing-pricing-comparison"
+            ? 0.85
+            : path.startsWith("/solutions/") || path.startsWith("/compare/")
+              ? 0.6
+              : 0.7,
+    };
+  });
 }

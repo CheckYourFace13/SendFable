@@ -13,7 +13,7 @@ export default function CanSpamChecklistGuide() {
       title="CAN-SPAM checklist for small businesses"
       description="Operational checklist — not legal advice. When in doubt, talk to counsel."
       updated="2026-08-24"
-      lead="Direct answer: for commercial email to US recipients, use accurate From/subject lines, identify the message as an ad when required, include a valid physical postal address, and honor opt-outs quickly. SendFable injects unsubscribe handling and expects your workspace mailing address in the footer."
+      lead="For commercial email to US recipients, use accurate From/subject lines, identify the message as an ad when required, include a valid physical postal address, and honor opt-outs quickly. SendFable injects unsubscribe handling and expects your workspace mailing address in the footer."
       sections={[
         {
           heading: "Before you send",

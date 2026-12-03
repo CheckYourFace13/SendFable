@@ -76,6 +76,31 @@ const nextConfig = {
         destination: "/mailchimp-alternative",
         permanent: true,
       },
+      {
+        source: "/mailchimp-alternative-for-small-business",
+        destination: "/mailchimp-alternative",
+        permanent: true,
+      },
+      {
+        source: "/mailchimp-alternative-for-local-business",
+        destination: "/mailchimp-alternative",
+        permanent: true,
+      },
+      {
+        source: "/mailchimp-alternative-for-restaurants",
+        destination: "/solutions/restaurants",
+        permanent: true,
+      },
+      {
+        source: "/mailchimp-alternative-for-nonprofits",
+        destination: "/solutions/nonprofits",
+        permanent: true,
+      },
+      {
+        source: "/email-marketing-without-crm",
+        destination: "/email-marketing-for-small-business",
+        permanent: true,
+      },
       // Keyword consolidation — same commercial intent as retained canonicals
       {
         source: "/best-affordable-email-marketing",

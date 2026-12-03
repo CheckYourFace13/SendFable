@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useToolUsedOnce } from "@/components/marketing/use-tool-used";
 import { planSendTimes, type AudienceKind, type Industry, type WeekPreference } from "@/lib/tools/send-time";
 
 const ZONES = [
@@ -39,6 +40,8 @@ export function SendTimePlanner() {
   const [week, setWeek] = useState<WeekPreference>("weekday");
   const [timezone, setTimezone] = useState("UTC");
   const [industry, setIndustry] = useState<Industry>("general");
+  const [touched, setTouched] = useState(false);
+  useToolUsedOnce("send_time_planner", touched, 800);
 
   useEffect(() => {
     setTimezone(browserTimezone());
@@ -57,21 +60,30 @@ export function SendTimePlanner() {
             id="send-audience"
             className={selectClass}
             value={audience}
-            onChange={(e) => setAudience(e.target.value as AudienceKind)}
+            onChange={(e) => {
+              setTouched(true);
+              setAudience(e.target.value as AudienceKind);
+            }}
           >
             <option value="consumer">Customers and subscribers</option>
             <option value="b2b">Business buyers</option>
           </select>
         </Field>
         <Field label="When should it land?" id="send-week">
-          <select id="send-week" className={selectClass} value={week} onChange={(e) => setWeek(e.target.value as WeekPreference)}>
+          <select id="send-week" className={selectClass} value={week} onChange={(e) => {
+              setTouched(true);
+              setWeek(e.target.value as WeekPreference);
+            }}>
             <option value="weekday">Weekdays</option>
             <option value="weekend">Weekends</option>
             <option value="either">Either — show the usual default</option>
           </select>
         </Field>
         <Field label="Primary timezone" id="send-zone">
-          <select id="send-zone" className={selectClass} value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+          <select id="send-zone" className={selectClass} value={timezone} onChange={(e) => {
+              setTouched(true);
+              setTimezone(e.target.value);
+            }}>
             {[timezone, ...ZONES].filter((z, i, arr) => arr.indexOf(z) === i).map((zone) => (
               <option key={zone} value={zone}>
                 {zone.replace(/_/g, " ")}
@@ -84,7 +96,10 @@ export function SendTimePlanner() {
             id="send-industry"
             className={selectClass}
             value={industry}
-            onChange={(e) => setIndustry(e.target.value as Industry)}
+            onChange={(e) => {
+              setTouched(true);
+              setIndustry(e.target.value as Industry);
+            }}
           >
             <option value="general">General</option>
             <option value="restaurant">Restaurant or food</option>

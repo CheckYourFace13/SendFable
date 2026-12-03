@@ -65,7 +65,7 @@ export default function HowSendFableWorksPage() {
         How SendFable works
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: create a free account, verify a sender, add consented contacts, build a
+        Create a free account, verify a sender, add consented contacts, build a
         campaign, and send through managed delivery infrastructure — then review useful results.
       </p>
       <p className="mt-2 text-sm text-ink/55">Last updated {SENDFABLE_FACTS.lastUpdated}.</p>

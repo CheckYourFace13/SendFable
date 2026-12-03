@@ -30,7 +30,7 @@ export default function Page() {
         Mailchimp alternative for local business
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: if your local business mainly sends hours updates, seasonal promos, and
+        If your local business mainly sends hours updates, seasonal promos, and
         appointment reminders to a permission-based list, SendFable may be the better fit. Choose
         Mailchimp when you need suite-level automations or a large integration marketplace.
       </p>

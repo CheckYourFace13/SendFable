@@ -51,7 +51,7 @@ export default function SwitchFromMailchimpPage() {
         Switch from Mailchimp without the drama
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Direct answer: export a clean CSV, import into SendFable, verify your sender, and rebuild the
+        Export a clean CSV, import into SendFable, verify your sender, and rebuild the
         few campaigns that matter. You do not need to recreate every historical automation on day one.
       </p>
       <ol className="mt-10 space-y-6">
