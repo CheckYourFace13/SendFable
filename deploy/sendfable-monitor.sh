@@ -193,18 +193,17 @@ else
   clear_alert mem-available-warn
 fi
 
-# WARNING/CRITICAL: sustained swap activity across multiple samples (not one spike).
-# Require ≥3 of 5 samples hot OR average ≥512 KB/s, and not contradict healthy idle PSI+RAM.
-if { [ "$HOT_SAMPLES" -ge 3 ] || [ "$SI_AVG" -ge 512 ] || [ "$SO_AVG" -ge 512 ]; } \
-  && { [ "$AVAIL_MB" -lt 1024 ] || [ "$PSI_SOME_M" -ge 500 ]; }; then
+# WARNING: sustained swap activity — require ≥3/5 hot samples AND weak headroom.
+# A single vmstat spike can inflate si/so averages; never alert on averages alone.
+if [ "$HOT_SAMPLES" -ge 3 ] && { [ "$AVAIL_MB" -lt 1024 ] || [ "$PSI_SOME_M" -ge 5000 ]; }; then
   alert mem-swap-activity "WARNING: sustained swap activity (si_avg=${SI_AVG} so_avg=${SO_AVG} KB/s)" \
     "vmstat over 5s shows real pressure (hot_samples=${HOT_SAMPLES}/5). Not mere swap occupancy (${SW_USED_PCT}%)."
 else
   clear_alert mem-swap-activity
 fi
 
-# WARNING: elevated memory PSI with reduced headroom
-if [ "$PSI_SOME_M" -ge 2000 ] && [ "$AVAIL_MB" -lt 1024 ]; then
+# WARNING: elevated memory PSI with reduced headroom (PSI some.avg10 ≥ 5.0)
+if [ "$PSI_SOME_M" -ge 5000 ] && [ "$AVAIL_MB" -lt 1024 ]; then
   alert mem-psi "WARNING: elevated memory PSI (some.avg10=${PSI_SOME10})" \
     "Memory PSI some.avg10=${PSI_SOME10} full.avg10=${PSI_FULL10} with avail=${AVAIL_MB} MB."
 else
