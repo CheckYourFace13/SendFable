@@ -210,3 +210,24 @@ setInterval(async () => {
     console.error("[worker] autopilot tick error", err);
   }
 }, 60_000);
+
+// Owner lifecycle tick — one next email per user; initial reactivation stays paused
+setInterval(async () => {
+  try {
+    const { runLifecycleTick } = await import("@/lib/lifecycle/tick");
+    const result = await runLifecycleTick();
+    if (!result.ran) return;
+    const interesting = result.actions.some(
+      (a) =>
+        a.includes("sent") ||
+        a.includes("paused") ||
+        a.startsWith("eligible:") ||
+        a.startsWith("user:")
+    );
+    if (interesting || process.env.WORKER_VERBOSE) {
+      console.log("[worker] lifecycle tick", result.actions.join(",") || "ok");
+    }
+  } catch (err) {
+    console.error("[worker] lifecycle tick error", err);
+  }
+}, 300_000);

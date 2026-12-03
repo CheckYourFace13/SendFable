@@ -476,7 +476,7 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
     bottleneck = `First Send→Paid (0 paid after ${firstSends} first sends).`;
   }
 
-  const body = [
+  const lines = [
     `SendFable Weekly Acquisition — ${rangeLabel} (America/Chicago)`,
     weekendNote,
     "",
@@ -540,7 +540,20 @@ export async function buildWeeklyAcquisitionReport(now = new Date()): Promise<{
     "(filled by operator notes / deploy changelog when present)",
     "",
     "OWNER ACTION: NONE unless genuinely needed",
-  ].join("\n");
+  ];
+
+  try {
+    const { buildLifecycleWeeklySection } = await import("@/lib/lifecycle/weekly");
+    lines.push(...(await buildLifecycleWeeklySection(now)));
+  } catch (err) {
+    lines.push(
+      "",
+      "── USER ACTIVATION / LIFECYCLE ──",
+      `lifecycle_section_error: ${err instanceof Error ? err.message.slice(0, 120) : "unknown"}`
+    );
+  }
+
+  const body = lines.join("\n");
 
   return {
     subject: `SendFable Weekly Acquisition — ${rangeLabel}`,

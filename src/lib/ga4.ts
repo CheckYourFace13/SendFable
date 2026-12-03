@@ -65,6 +65,11 @@ const GA_EVENT_MAP: Record<string, string> = {
   migration_started: "migration_started",
   migration_provider_selected: "migration_provider_selected",
   csv_import_completed: "csv_import_completed",
+  lifecycle_email_queued: "lifecycle_email_queued",
+  lifecycle_email_sent: "lifecycle_email_sent",
+  lifecycle_email_opened: "lifecycle_email_opened",
+  lifecycle_email_clicked: "lifecycle_email_clicked",
+  lifecycle_goal_completed: "lifecycle_goal_completed",
 };
 
 export function getGaMeasurementId(): string | undefined {

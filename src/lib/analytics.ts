@@ -119,6 +119,12 @@ export const ANALYTICS_EVENTS = [
   "scribe_draft_created",
   "scribe_send_now_selected",
   "scribe_schedule_selected",
+  // Owner lifecycle (no PII props — stage + template only)
+  "lifecycle_email_queued",
+  "lifecycle_email_sent",
+  "lifecycle_email_opened",
+  "lifecycle_email_clicked",
+  "lifecycle_goal_completed",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];

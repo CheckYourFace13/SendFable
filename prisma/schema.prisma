@@ -241,6 +241,10 @@ model User {
   referralCode   String? @unique
   referredByCode String?
 
+  /// Owner lifecycle / re-engagement preference (not campaign subscriber unsub)
+  lifecycleUnsubscribedAt DateTime?
+  lifecycleMutedUntil     DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -251,6 +255,7 @@ model User {
   auditLogs         AuditLog[]
   policyAcceptances PolicyAcceptance[]
   productIssues     ProductIssue[]
+  lifecycleSendLogs LifecycleSendLog[]
 }
 
 model Account {
@@ -1352,6 +1357,7 @@ model IndexNowSubmission {
 }
 
 /// Controlled nurture send log — test-mode and future production.
+/// SUPERSEDED for production by LifecycleSendLog / central lifecycle engine.
 model NurtureSendLog {
   id          String   @id @default(cuid())
   sequenceId  String
@@ -1364,6 +1370,40 @@ model NurtureSendLog {
   createdAt   DateTime @default(now())
 
   @@index([sequenceId, createdAt])
+  @@index([createdAt])
+}
+
+/// Singleton control for owner lifecycle / reactivation.
+model LifecycleControl {
+  id                           String    @id @default("default")
+  /// Master enable for tick infrastructure (sends still gated)
+  enabled                      Boolean   @default(true)
+  /// Existing-user reactivation requires one-time owner approval
+  initialReactivationApproved  Boolean   @default(false)
+  initialReactivationPaused    Boolean   @default(true)
+  lastTickAt                   DateTime?
+  updatedAt                    DateTime  @updatedAt
+}
+
+/// Central owner lifecycle send audit (one stream — not overlapping drip sequences).
+model LifecycleSendLog {
+  id            String   @id @default(cuid())
+  userId        String
+  workspaceId   String
+  stage         String
+  templateId    String
+  /// sent | blocked | failed | preview
+  status        String
+  recipientMask String
+  messageId     String?
+  meta          Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([templateId, createdAt])
+  @@index([status, createdAt])
   @@index([createdAt])
 }
 

@@ -103,7 +103,11 @@ export type NurtureSequence = {
   emails: NurtureEmail[];
 };
 
-/** Nurture sequences — DRAFT/TEST only until consent/triggers reviewed. */
+/**
+ * Legacy multi-sequence nurture definitions — DRAFT/TEST only.
+ * Production owner messaging is the central lifecycle engine (`src/lib/lifecycle`).
+ * Do not enable overlapping free-activation + inactive + free-to-paid drips.
+ */
 export const NURTURE_SEQUENCES: NurtureSequence[] = [
   {
     id: "lead",
