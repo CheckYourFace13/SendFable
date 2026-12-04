@@ -21,6 +21,10 @@ Internet → Nginx :80/:443 → 127.0.0.1:3010 → sendfable-app
 
 ## Deploy / update
 
+Pushes to `main` deploy through GitHub Actions. Setup, secrets, and rollback are in [DEPLOY.md](DEPLOY.md). The workflow fast-forwards the tested commit and runs the same compose command. It never removes volumes.
+
+Manual equivalent, when Actions is not running:
+
 ```bash
 cd /opt/sendfable
 git pull --ff-only origin main
