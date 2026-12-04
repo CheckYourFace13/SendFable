@@ -1,0 +1,495 @@
+# Production deploy for the Hostinger VPS checkout at /opt/sendfable.
+# Push to main deploys that commit. workflow_dispatch can redeploy a main commit
+# by full SHA (manual rollback). Nothing here force-pushes or deletes volumes.
+
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Full 40-character commit SHA to deploy (rollback). Empty deploys this workflow's commit."
+        required: false
+        type: string
+        default: ""
+
+# One production pipeline at a time. A later push waits; it is not cancelled.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Push: the commit that was tested. Dispatch with ref: that SHA.
+  # Dispatch with an empty ref: the commit GitHub checked out for this run.
+  DEPLOY_SHA: ${{ github.event.inputs.ref || github.sha }}
+  # A dispatch ref is checked out detached so main is not rewound with reset.
+  # Every other run fast-forwards local main to the tested SHA only.
+  DEPLOY_MODE: ${{ github.event.inputs.ref && 'detach' || 'ff-main' }}
+
+jobs:
+  verify:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Validate target SHA
+        env:
+          REQUESTED: ${{ env.DEPLOY_SHA }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$REQUESTED" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+            echo "::error title=Invalid ref::The ref input must be a full 40-character commit SHA, or left empty."
+            exit 1
+          fi
+
+      # actions/checkout v7.0.1
+      - name: Check out target commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      # actions/setup-node v7.2.0
+      - name: Set up Node.js 20
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client and validate schema
+        run: |
+          set -euo pipefail
+          npx prisma generate
+          npx prisma validate
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Production build
+        env:
+          APP_URL: https://sendfable.com
+          NEXTAUTH_URL: https://sendfable.com
+          EARLY_LAUNCH: "false"
+          ALLOW_PUBLIC_SIGNUP: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+
+  preflight:
+    name: Check deploy secrets
+    needs: verify
+    if: needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      - name: Decide whether production can be reached
+        id: gate
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          ready=true
+          reason=""
+
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            ready=false
+            reason="This workflow is not running from main, so production was not changed."
+          fi
+
+          missing=()
+          if [ -z "${VPS_HOST//[[:space:]]/}" ]; then
+            missing+=(VPS_HOST)
+          fi
+          if [ -z "${VPS_USER//[[:space:]]/}" ]; then
+            missing+=(VPS_USER)
+          fi
+          key_compact=$(printf '%s' "$VPS_SSH_KEY" | tr -d '[:space:]')
+          if [ -z "$key_compact" ]; then
+            missing+=(VPS_SSH_KEY)
+          fi
+          unset key_compact
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            ready=false
+            joined=$(printf '%s, ' "${missing[@]}")
+            joined=${joined%, }
+            if [ -n "$reason" ]; then
+              reason="${reason} Missing Actions secrets: ${joined}."
+            else
+              reason="Missing Actions secrets: ${joined}."
+            fi
+          fi
+
+          echo "ready=${ready}" >> "$GITHUB_OUTPUT"
+          if [ "$ready" != "true" ]; then
+            echo "::notice title=Production deploy skipped::${reason} Nothing was deployed. See docs/DEPLOY.md."
+            {
+              echo "### Production deploy skipped"
+              echo
+              echo "${reason}"
+              echo
+              echo "Nothing was deployed. Required secrets are \`VPS_HOST\`, \`VPS_USER\`, and \`VPS_SSH_KEY\`. Optional secrets are \`VPS_PORT\` (default 22) and \`VPS_KNOWN_HOSTS\`. See docs/DEPLOY.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Deploy secrets are set. Continuing."
+          fi
+
+  deploy:
+    name: Deploy production
+    needs: [verify, preflight]
+    if: needs.verify.result == 'success' && needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # The script lives on the workflow's commit. A rollback ref is checked
+      # out on the server, not in this job, so an older commit need not contain
+      # this file.
+      - name: Check out workflow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Deploy over SSH
+        id: ship
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          DEPLOY_SHA: ${{ env.DEPLOY_SHA }}
+          DEPLOY_MODE: ${{ env.DEPLOY_MODE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > "$RUNNER_TEMP/redact_ssh.py"
+          import os, sys
+          data = sys.stdin.read()
+          host = os.environ.get("VPS_HOST", "")
+          user = os.environ.get("VPS_USER", "")
+          port = os.environ.get("VPS_PORT", "")
+          if user and host:
+              data = data.replace(f"{user}@{host}", "[redacted]")
+          if host:
+              data = data.replace(host, "[redacted]")
+          if port:
+              data = data.replace(f"port {port}", "port [redacted]")
+          sys.stdout.write(data)
+          PY
+
+          redact() {
+            python3 "$RUNNER_TEMP/redact_ssh.py"
+          }
+
+          mode="$DEPLOY_MODE"
+          sha=$(printf '%s' "$DEPLOY_SHA" | tr '[:upper:]' '[:lower:]')
+          case "$mode" in
+            ff-main|detach|rollback) ;;
+            *)
+              echo "::error title=Deploy failed::Internal error: unexpected deploy mode."
+              exit 1
+              ;;
+          esac
+          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=Deploy failed::Target SHA failed validation."
+            exit 1
+          fi
+
+          port="${VPS_PORT:-}"
+          if [ -z "$port" ]; then
+            port=22
+          fi
+          if ! printf '%s' "$port" | grep -Eq '^[0-9]+$' || [ "$port" -lt 1 ] || [ "$port" -gt 65535 ]; then
+            echo "::error title=Deploy failed::VPS_PORT must be a number from 1 to 65535."
+            exit 1
+          fi
+          if ! printf '%s' "$VPS_USER" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+            echo "::error title=Deploy failed::VPS_USER contains characters this workflow will not pass to ssh."
+            exit 1
+          fi
+          if ! printf '%s' "$VPS_HOST" | grep -Eq '^[A-Za-z0-9._:-]+$'; then
+            echo "::error title=Deploy failed::VPS_HOST contains characters this workflow will not pass to ssh."
+            exit 1
+          fi
+
+          keyfile="$RUNNER_TEMP/sendfable_ed25519"
+          known="$RUNNER_TEMP/sendfable_known_hosts"
+          umask 077
+          : > "$keyfile"
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$keyfile"
+          chmod 600 "$keyfile"
+          # EXIT trap. Shellcheck cannot see that path.
+          # shellcheck disable=SC2317
+          cleanup_ssh() {
+            rm -f "$keyfile" "$known"
+          }
+          trap cleanup_ssh EXIT
+
+          if ! grep -q 'PRIVATE KEY' "$keyfile"; then
+            echo "::error title=Deploy failed::VPS_SSH_KEY does not look like a private key. Paste the OpenSSH ed25519 key, including the BEGIN and END lines."
+            exit 1
+          fi
+
+          if [ -n "${VPS_KNOWN_HOSTS//[[:space:]]/}" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "$known"
+            chmod 644 "$known"
+            echo "Using the VPS_KNOWN_HOSTS secret."
+          else
+            echo "::warning title=Host key not pinned::VPS_KNOWN_HOSTS is not set. Scanning the server key and logging its fingerprint. Compare that fingerprint with the server and then store ssh-keyscan output in VPS_KNOWN_HOSTS."
+            scan_err=$(mktemp)
+            if ! ssh-keyscan -H -T 15 -p "$port" "$VPS_HOST" > "$known" 2>"$scan_err"; then
+              redact < "$scan_err" || true
+              rm -f "$scan_err"
+              echo "::error title=Deploy failed::ssh-keyscan failed. Set VPS_KNOWN_HOSTS or check that sshd is reachable."
+              exit 1
+            fi
+            rm -f "$scan_err"
+          fi
+          if [ ! -s "$known" ]; then
+            echo "::error title=Deploy failed::No SSH host key is available. Set VPS_KNOWN_HOSTS."
+            exit 1
+          fi
+          # Fingerprint and key type only. The third field is the hostname.
+          ssh-keygen -lf "$known" | awk '{print "Host key:", $1, $2, $NF}'
+
+          remote_cmd=$(printf 'bash -s -- %q %q' "$mode" "$sha")
+          log="$RUNNER_TEMP/deploy.log"
+          : > "$log"
+          set +e
+          ssh \
+            -i "$keyfile" \
+            -p "$port" \
+            -o IdentitiesOnly=yes \
+            -o IdentityAgent=none \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o NumberOfPasswordPrompts=0 \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$known" \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=120 \
+            -o UpdateHostKeys=no \
+            -- "$VPS_USER@$VPS_HOST" \
+            "$remote_cmd" < scripts/production-deploy-remote.sh 2>&1 | redact | tee "$log"
+          ssh_status=${PIPESTATUS[0]}
+          set -e
+
+          marker=$(grep '^SENDFABLE_DEPLOY_MARKER ' "$log" | tail -n 1 || true)
+          prev=none
+          deployed=none
+          outcome=missing
+          if printf '%s' "$marker" | grep -Eq '^SENDFABLE_DEPLOY_MARKER prev=([0-9a-f]{40}|none) deployed=([0-9a-f]{40}|none) outcome=(success|rolled-back|rollback-unhealthy|unchanged)$'; then
+            prev=$(printf '%s' "$marker" | sed -n 's/^SENDFABLE_DEPLOY_MARKER prev=\([^ ]*\).*/\1/p')
+            deployed=$(printf '%s' "$marker" | sed -n 's/.* deployed=\([^ ]*\).*/\1/p')
+            outcome=$(printf '%s' "$marker" | sed -n 's/.* outcome=\([^ ]*\).*/\1/p')
+          fi
+
+          {
+            echo "ssh_status=${ssh_status}"
+            echo "prev=${prev}"
+            echo "deployed=${deployed}"
+            echo "outcome=${outcome}"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$ssh_status" -eq 0 ] && [ "$outcome" = "success" ]; then
+            echo "Server deploy succeeded: ${deployed}"
+            exit 0
+          fi
+          echo "::error title=Production deploy failed::Server deploy did not stay on the new commit (outcome ${outcome})."
+          exit 1
+
+      - name: Check public site
+        id: public
+        if: steps.ship.outputs.outcome == 'success'
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 60))
+          attempt=1
+          root=000
+          health=000
+          body=""
+          ok=0
+          while true; do
+            root=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://sendfable.com/ || true)
+            body=$(mktemp)
+            health=$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' https://sendfable.com/api/health || true)
+            if [ "$root" = "200" ] && [ "$health" = "200" ] && grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' "$body"; then
+              ok=1
+              rm -f "$body"
+              break
+            fi
+            rm -f "$body"
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              break
+            fi
+            echo "Public site not ready (attempt ${attempt}; / -> ${root:-000}, /api/health -> ${health:-000})."
+            attempt=$((attempt + 1))
+            sleep 5
+          done
+          if [ "$ok" -eq 1 ]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "Public https://sendfable.com/ and /api/health returned 200."
+            exit 0
+          fi
+          echo "status=fail" >> "$GITHUB_OUTPUT"
+          echo "::error title=Public health check failed::https://sendfable.com/ or /api/health did not stay healthy (last / -> ${root:-000}, /api/health -> ${health:-000}). Rolling back on the server."
+          exit 1
+
+      - name: Roll back after public health failure
+        id: public_rollback
+        if: failure() && steps.ship.outputs.outcome == 'success' && steps.public.conclusion == 'failure'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          PREV_SHA: ${{ steps.ship.outputs.prev }}
+        run: |
+          set -euo pipefail
+          sha=$(printf '%s' "$PREV_SHA" | tr '[:upper:]' '[:lower:]')
+          if ! printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=Rollback failed::No previous SHA was recorded, so the public failure could not be rolled back automatically."
+            exit 1
+          fi
+
+          python3 - <<'PY' > "$RUNNER_TEMP/redact_ssh.py"
+          import os, sys
+          data = sys.stdin.read()
+          host = os.environ.get("VPS_HOST", "")
+          user = os.environ.get("VPS_USER", "")
+          port = os.environ.get("VPS_PORT", "")
+          if user and host:
+              data = data.replace(f"{user}@{host}", "[redacted]")
+          if host:
+              data = data.replace(host, "[redacted]")
+          if port:
+              data = data.replace(f"port {port}", "port [redacted]")
+          sys.stdout.write(data)
+          PY
+          redact() { python3 "$RUNNER_TEMP/redact_ssh.py"; }
+
+          port="${VPS_PORT:-}"
+          if [ -z "$port" ]; then
+            port=22
+          fi
+          keyfile="$RUNNER_TEMP/sendfable_ed25519"
+          known="$RUNNER_TEMP/sendfable_known_hosts"
+          umask 077
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$keyfile"
+          chmod 600 "$keyfile"
+          trap 'rm -f "$keyfile" "$known"' EXIT
+          if [ -n "${VPS_KNOWN_HOSTS//[[:space:]]/}" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "$known"
+          else
+            ssh-keyscan -H -T 15 -p "$port" "$VPS_HOST" > "$known" 2>/dev/null || true
+          fi
+          chmod 644 "$known"
+
+          remote_cmd=$(printf 'bash -s -- %q %q' rollback "$sha")
+          log="$RUNNER_TEMP/rollback.log"
+          set +e
+          ssh \
+            -i "$keyfile" \
+            -p "$port" \
+            -o IdentitiesOnly=yes \
+            -o IdentityAgent=none \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o NumberOfPasswordPrompts=0 \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$known" \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=120 \
+            -o UpdateHostKeys=no \
+            -- "$VPS_USER@$VPS_HOST" \
+            "$remote_cmd" < scripts/production-deploy-remote.sh 2>&1 | redact | tee "$log"
+          ssh_status=${PIPESTATUS[0]}
+          set -e
+          marker=$(grep '^SENDFABLE_DEPLOY_MARKER ' "$log" | tail -n 1 || true)
+          echo "marker=${marker}" >> "$GITHUB_OUTPUT"
+          if [ "$ssh_status" -eq 0 ] && printf '%s' "$marker" | grep -q 'outcome=rolled-back'; then
+            echo "::error title=Production deploy failed::Public health checks failed. The server was rebuilt at the previous commit and that build is healthy locally. The new release was rejected."
+            exit 1
+          fi
+          echo "::error title=Rollback failed::Public health checks failed and the automatic rollback did not report a healthy previous commit. Production needs manual attention."
+          exit 1
+
+      - name: Write job summary
+        if: always()
+        env:
+          SHIP_OUTCOME: ${{ steps.ship.outputs.outcome }}
+          SHIP_DEPLOYED: ${{ steps.ship.outputs.deployed }}
+          SHIP_PREV: ${{ steps.ship.outputs.prev }}
+          PUBLIC_STATUS: ${{ steps.public.outputs.status }}
+          PUBLIC_CONCLUSION: ${{ steps.public.conclusion }}
+          ROLLBACK_MARKER: ${{ steps.public_rollback.outputs.marker }}
+          ATTEMPTED_SHA: ${{ env.DEPLOY_SHA }}
+        run: |
+          set -euo pipefail
+          attempted=$(printf '%s' "${ATTEMPTED_SHA:-none}" | tr '[:upper:]' '[:lower:]')
+          previous="${SHIP_PREV:-none}"
+          live="none"
+          result="failed"
+          case "${SHIP_OUTCOME}" in
+            success)
+              if [ "${PUBLIC_STATUS}" = "ok" ]; then
+                result="success"
+                live="${SHIP_DEPLOYED}"
+              elif printf '%s\n' "${ROLLBACK_MARKER}" | grep -q 'outcome=rolled-back'; then
+                result="rolled back"
+                live="${previous}"
+              else
+                result="rollback failed"
+                live="unknown"
+              fi
+              ;;
+            rolled-back)
+              result="rolled back"
+              live="${SHIP_DEPLOYED}"
+              ;;
+            unchanged)
+              result="unchanged"
+              live="${previous}"
+              ;;
+            rollback-unhealthy)
+              result="rollback failed"
+              live="unknown"
+              ;;
+          esac
+          {
+            echo "### Production deploy"
+            echo
+            echo "- Result: ${result}"
+            echo "- Deployed SHA: \`${live}\`"
+            echo "- Attempted SHA: \`${attempted}\`"
+            echo "- Previous SHA: \`${previous}\`"
+            if [ "$result" = "success" ]; then
+              echo "- Public check: https://sendfable.com/ and /api/health returned 200"
+            elif [ "${PUBLIC_CONCLUSION}" = "failure" ]; then
+              echo "- Public check: https://sendfable.com/ failed"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

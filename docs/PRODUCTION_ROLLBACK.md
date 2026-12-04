@@ -1,5 +1,7 @@
 # Production rollback — Sendfable
 
+Automatic rollback is the GitHub Actions workflow in [DEPLOY.md](DEPLOY.md): run **Deploy production** with `workflow_dispatch` and set `ref` to the full SHA to restore, or revert the bad commit on `main` and push. The workflow checks health and, on failure, rebuilds the previous commit. It does not run `docker compose down -v`.
+
 ## Stop Sendfable only (leave other sites)
 
 ```bash

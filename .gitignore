@@ -25,3 +25,7 @@ playwright-report/
 data/competitor-price-monitor.json
 
 src/lib/newsletter/.buildstamp
+
+# Fallback deploy lock if /var/lock is not writable. Never commit it.
+/.sendfable-deploy.lock
+/.sendfable-deploy.lock.holder
