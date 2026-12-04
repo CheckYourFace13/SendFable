@@ -5,11 +5,13 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 import { listPublicCompetitors, COMPARISON_DISCLAIMER } from "@/data/competitors";
 import { pairComparisons } from "@/data/competitors/pricing-matrix";
 import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
+import { COMPARE_HUB_DESCRIPTION, COMPARE_HUB_TITLE } from "@/data/page-one-titles";
+import { PLANS } from "@/lib/plans";
+import { LIST_SIZE_CHECKED } from "@/data/competitors/list-size-snapshot";
 
 export const metadata = marketingPageMeta({
-  title: "Compare email marketing tools",
-  description:
-    "SendFable vs Mailchimp, MailerLite, Brevo, ActiveCampaign, HubSpot, and more, with dated pricing snapshots and clear use-case winners.",
+  title: COMPARE_HUB_TITLE,
+  description: COMPARE_HUB_DESCRIPTION,
   path: "/compare",
 });
 
@@ -27,11 +29,18 @@ export default function CompareHubPage() {
       />
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Comparisons</p>
       <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-ink">
-        Compare email marketing tools
+        Email tool prices at 500, 2,500, and 10,000 contacts
       </h1>
       <p className="mt-4 text-lg text-ink/70">
-        {SENDFABLE_FACTS.positioning} We say where competitors are stronger — and where SendFable may
-        be the better fit. Differentiator:{" "}
+        SendFable is ${PLANS.FREE.monthlyPrice} through {PLANS.FREE.contactCap.toLocaleString()}{" "}
+        contacts, ${PLANS.STARTER.monthlyPrice}/mo at {PLANS.STARTER.contactCap.toLocaleString()}{" "}
+        contacts, and ${PLANS.GROWTH.monthlyPrice}/mo at {PLANS.GROWTH.contactCap.toLocaleString()}{" "}
+        contacts. Competitor prices checked {LIST_SIZE_CHECKED} are on the{" "}
+        <Link className="text-coral hover:underline" href="/email-marketing-pricing-comparison">
+          pricing comparison
+        </Link>
+        , with a source link on each figure we could verify. {SENDFABLE_FACTS.positioning} We say
+        where competitors are stronger, and where SendFable may be the better fit. Differentiator:{" "}
         <Link className="text-coral hover:underline" href="/automated-email-marketing">
           Scribe
         </Link>{" "}

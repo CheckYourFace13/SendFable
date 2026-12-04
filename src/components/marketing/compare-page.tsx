@@ -26,7 +26,14 @@ function money(n: number | string): string {
   return typeof n === "number" ? `$${n}/mo` : n;
 }
 
-export function ComparePageFromRecord({ competitor }: { competitor: CompetitorRecord }) {
+export function ComparePageFromRecord({
+  competitor,
+  priceLead,
+}: {
+  competitor: CompetitorRecord;
+  /** Dated price difference for page-one titles. Other comparisons omit it. */
+  priceLead?: string;
+}) {
   const path = `/compare/${competitor.slug}`;
   const title = `SendFable vs ${competitor.name}`;
   const migrateProvider = parseMigrateFrom(competitor.slug);
@@ -91,6 +98,7 @@ export function ComparePageFromRecord({ competitor }: { competitor: CompetitorRe
       />
 
       <h1 className="font-display text-4xl font-bold tracking-tight text-ink">{title}</h1>
+      {priceLead ? <p className="mt-4 text-lg text-ink/80">{priceLead}</p> : null}
       <p className="mt-2 text-sm text-ink/55">
         Last checked {competitor.pricingLastChecked}. Pricing and features can change.
       </p>

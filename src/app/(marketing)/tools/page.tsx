@@ -7,7 +7,7 @@ import { OFFICIAL_VIDEOS } from "@/data/official-videos";
 export const metadata = marketingPageMeta({
   title: "Free email marketing tools",
   description:
-    "Free tools for better email marketing. Check a subject line, spot risky copy, and compare what email software costs. No account required.",
+    "Free tools for better email marketing. Check a subject line, spot risky copy, plan a send window, and compare what email software costs. No account required.",
   path: "/tools",
 });
 
@@ -15,25 +15,25 @@ const TOOLS = [
   {
     href: "/tools/email-pricing-calculator",
     title: "Email pricing calculator",
-    body: "Estimate a monthly cost by list size, using dated public prices. Uncertain vendor prices are not turned into a savings claim.",
+    body: "Pick a list size and see which SendFable plan covers it, using the prices on the pricing page. Other tools appear only where a dated public snapshot exists. If a vendor's price depends on a calculator or a promotion, the row says so instead of inventing a savings number.",
     cta: "Compare costs",
   },
   {
     href: "/tools/subject-line-tester",
     title: "Subject line tester",
-    body: "Length, shouting, vague wording, and extra punctuation. A checklist score — not a guess at open rates.",
+    body: "The line starts at 100. Length, vague labels, extra punctuation, shouting, and pressure phrases take points off. You get Clear, Usable, or Needs a rewrite. It is a checklist in the browser, not a guess at who will open the email.",
     cta: "Check a subject",
   },
   {
     href: "/tools/spam-word-checker",
     title: "Spam word checker",
-    body: "Paste a subject and body. See pressure phrases and formatting issues, with a clear limit on what a word can prove.",
+    body: "Paste a subject and a body. A short list of pressure phrases, all-caps blocks, piles of exclamation marks, and crowded links comes back with a reason. A hit is a rewrite cue. It is not a spam verdict, and a clean result does not promise the inbox.",
     cta: "Check the copy",
   },
   {
     href: "/tools/send-time-planner",
     title: "Send time planner",
-    body: "A few reasonable windows for your audience and timezone. A place to start testing — not a guaranteed best time.",
+    body: "Choose the audience, a weekday or weekend preference, a timezone, and an industry. You get two windows to test, written as local times in the zone you picked. The planner does not store the form and does not claim a best hour.",
     cta: "Plan a window",
   },
 ] as const;
@@ -62,8 +62,8 @@ export default function ToolsHubPage() {
         Free tools for better email marketing
       </h1>
       <p className="mt-4 text-lg text-ink/75">
-        Check a subject line. Spot risky copy. Compare what email software costs. No account
-        required.
+        Check a subject line. Spot risky copy. Plan a send window. Compare what email software
+        costs. No account required.
       </p>
       <section className="mt-10">
         <h2 className="text-2xl font-semibold text-ink">Try SendFable&apos;s free tools</h2>
@@ -78,7 +78,7 @@ export default function ToolsHubPage() {
         {TOOLS.map((tool) => (
           <li key={tool.href} className="rounded-2xl border border-ink/10 bg-white p-6">
             <h2 className="text-xl font-semibold text-ink">{tool.title}</h2>
-            <p className="mt-2 text-sm text-ink/70">{tool.body}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">{tool.body}</p>
             <p className="mt-4 flex flex-wrap gap-4 text-sm">
               <Link href={tool.href} className="font-semibold text-coral hover:underline">
                 {tool.cta}
@@ -90,6 +90,46 @@ export default function ToolsHubPage() {
           </li>
         ))}
       </ul>
+
+      <section className="mt-12 space-y-4 text-sm leading-relaxed text-slate-700">
+        <h2 className="text-xl font-semibold text-ink">How to use them</h2>
+        <p>
+          Run the subject line tester first, then the spam word checker on the body you actually
+          plan to send. Use the send time planner when you have two possible hours and need a pair
+          of windows to test, not a single &quot;best&quot; time. Open the pricing calculator when
+          the question is what the list will cost, and follow it to the{" "}
+          <Link href="/email-marketing-pricing-comparison" className="text-coral hover:underline">
+            pricing comparison
+          </Link>{" "}
+          if you want the dated table and the sources.
+        </p>
+        <p>
+          Each tool runs in your browser. The subject, the body, and the planner form are not saved
+          on this site. Start free only after you have a result you want to use in a campaign.
+          Sending still requires an account, a verified From address, and a list of people who asked
+          to hear from you.
+        </p>
+        <h2 className="text-xl font-semibold text-ink">What they will not do</h2>
+        <p>
+          None of these tools predict opens, promise the inbox, or quote a competitor price that we
+          could not read on that company&apos;s own page. A high subject score and a clean spam
+          check can still sit on a bought list and fail. Authentication and permission are covered
+          on the{" "}
+          <Link href="/deliverability" className="text-coral hover:underline">
+            deliverability
+          </Link>{" "}
+          page, including{" "}
+          <Link href="/guides/spf-dkim-dmarc-explained" className="text-coral hover:underline">
+            SPF, DKIM, and DMARC
+          </Link>
+          .
+        </p>
+        <p>
+          The pricing calculator uses SendFable&apos;s published plans for our column. Other columns
+          stay blank or say &quot;varies&quot; when the public page does not give one monthly number
+          for that list size. Confirm those figures on the vendor&apos;s site before you buy.
+        </p>
+      </section>
     </div>
   );
 }

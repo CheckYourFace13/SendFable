@@ -118,6 +118,36 @@ export default function SolutionsHubPage() {
       </ul>
 
       <section className="mt-16">
+        <h2 className="text-2xl font-bold text-ink">Templates for announcements</h2>
+        <p className="mt-2 max-w-2xl text-sm text-ink/70">
+          These four are in the gallery. Each one opens a campaign you can edit after you start a
+          free account.
+        </p>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+          <li>
+            <Link href="/templates/platform-grand-opening" className="text-coral hover:underline">
+              Grand opening
+            </Link>
+          </li>
+          <li>
+            <Link href="/templates/platform-holiday-hours" className="text-coral hover:underline">
+              Holiday hours
+            </Link>
+          </li>
+          <li>
+            <Link href="/templates/platform-review-request" className="text-coral hover:underline">
+              Review request
+            </Link>
+          </li>
+          <li>
+            <Link href="/templates/platform-win-back" className="text-coral hover:underline">
+              Win-back offer
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <section className="mt-16">
         <h2 className="text-2xl font-bold">FAQ</h2>
         <div className="mt-6">
           <Faq items={FAQS} />
