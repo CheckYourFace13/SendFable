@@ -127,6 +127,11 @@ export function webApplicationJsonLd(opts: {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     isAccessibleForFree: true,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
     ...(opts.description ? { description: opts.description } : {}),
     publisher: {
       "@type": "Organization",

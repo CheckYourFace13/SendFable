@@ -117,7 +117,11 @@ export default function DeliverabilityPage() {
         </ul>
         <p>
           Gmail, Yahoo, and others increasingly enforce strict DMARC. That is why From addresses on
-          consumer domains may need careful handling.
+          consumer domains may need careful handling. The longer walkthrough is{" "}
+          <Link href="/guides/spf-dkim-dmarc-explained" className="font-medium text-coral underline">
+            SPF, DKIM, and DMARC explained
+          </Link>
+          .
         </p>
       </section>
 

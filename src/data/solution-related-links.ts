@@ -31,6 +31,11 @@ export const SOLUTION_RELATED_LINKS: Record<
     { href: "/email-marketing-for-small-business", label: "Email without a CRM suite" },
     { href: "/how-sendfable-works", label: "How SendFable works" },
     { href: "/deliverability", label: "Inbox placement basics" },
+    { href: "/guides/spf-dkim-dmarc-explained", label: "SPF, DKIM, and DMARC" },
+    { href: "/templates/platform-realtor-listing", label: "Realtor new listing template" },
+    { href: "/templates/platform-event-invite", label: "Open house invite template" },
+    { href: "/templates/platform-newsletter", label: "Market update template" },
+    { href: "/pricing", label: "Plans and limits" },
     { href: "/signup", label: "Create account" },
   ],
   "/solutions/contractors": [
