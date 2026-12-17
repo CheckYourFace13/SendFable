@@ -10,6 +10,7 @@ import {
 import { SENDFABLE_FACTS } from "@/data/sendfable-facts";
 import { PLANS } from "@/lib/plans";
 import { competitorPricing } from "@/data/competitor-pricing";
+import { publicMigrationPath } from "@/data/competitors/pricing-matrix";
 
 describe("competitor catalog (SF-002)", () => {
   it("requires lastChecked and sources on every public competitor", () => {
@@ -70,6 +71,39 @@ describe("competitor catalog (SF-002)", () => {
     assert.match(COMPETITORS.mailerlite!.freePlanSummary, /250/);
     assert.match(COMPETITORS.mailerlite!.freePlanSummary, /2,?500/);
     assert.equal(COMPETITORS.mailerlite!.pricingLastChecked, "2026-11-21");
+  });
+
+  it("sends compare migration links only to real guides", () => {
+    const hubOnly = [
+      "beehiiv",
+      "benchmark-email",
+      "emailoctopus",
+      "engagebay",
+      "flodesk",
+      "hubspot",
+      "mailjet",
+      "moosend",
+      "zoho-campaigns",
+    ];
+    for (const slug of hubOnly) {
+      assert.equal(publicMigrationPath(slug), "/migrate");
+    }
+    assert.equal(publicMigrationPath("kit"), "/migrate/kit");
+    for (const slug of [
+      "mailchimp",
+      "constant-contact",
+      "brevo",
+      "mailerlite",
+      "klaviyo",
+      "activecampaign",
+      "omnisend",
+      "getresponse",
+      "aweber",
+      "campaign-monitor",
+      "sender",
+    ]) {
+      assert.equal(publicMigrationPath(slug), `/migrate/${slug}`);
+    }
   });
 
   it("surfaces comparison disclaimer language", () => {

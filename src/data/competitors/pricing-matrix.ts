@@ -536,6 +536,7 @@ export function migrateSlugs(): string[] {
     "constant-contact",
     "brevo",
     "mailerlite",
+    "kit",
     "klaviyo",
     "activecampaign",
     "omnisend",
@@ -544,6 +545,11 @@ export function migrateSlugs(): string[] {
     "campaign-monitor",
     "sender",
   ];
+}
+
+/** Compare-page migration CTA. Dedicated guide when one exists; otherwise the hub. */
+export function publicMigrationPath(slug: string): string {
+  return migrateSlugs().includes(slug) ? `/migrate/${slug}` : "/migrate";
 }
 
 export function pairComparisons(): { slug: string; a: string; b: string; title: string }[] {

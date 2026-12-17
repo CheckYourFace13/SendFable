@@ -7,6 +7,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 import { getCompetitor } from "@/data/competitors";
 import { migrateSlugs } from "@/data/competitors/pricing-matrix";
 import {
+  contactsMigratePath,
   moveListCtaLabel,
   parseMigrateFrom,
   signupWithMigrateFrom,
@@ -22,6 +23,14 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: { params: { slug: string } }) {
   const c = getCompetitor(params.slug);
   if (!c || !migrateSlugs().includes(params.slug)) return { title: "Migrate" };
+  if (params.slug === "kit") {
+    return marketingPageMeta({
+      title: "Migrate from Kit (ConvertKit) to SendFable",
+      description:
+        "Export confirmed Kit subscribers as CSV, map email, first name, status, and tags with SendFable’s Kit preset, and leave sequences and commerce in Kit.",
+      path: "/migrate/kit",
+    });
+  }
   return marketingPageMeta({
     title: `Migrate from ${c.name} to SendFable`,
     description: `How to export contacts from ${c.name} and import into SendFable without bringing suppressed or unsubscribed people as active.`,
@@ -80,6 +89,27 @@ const VENDOR_STEPS: Record<string, string[]> = {
     "Map groups to SendFable tags.",
     "Preserve opt-outs — never import them as subscribed.",
   ],
+  kit: [
+    "Open Subscribers, set Status to Confirmed subscriber, select the page checkbox, then choose Select all so the export is not limited to one page.",
+    "Open the three-dot menu and choose Export. Kit emails a CSV download link to the account email. The link expires after five days.",
+    "The CSV includes email address, first name, status, tags, created date, location, attribution, and custom fields. Use the confirmed-subscriber file for the active import.",
+  ],
+};
+
+/** Platform-specific carry-over notes. Only vendors with verified export docs and a SendFable mapping preset. */
+const TRANSFER: Record<string, { carries: string[]; stays: string[] }> = {
+  kit: {
+    carries: [
+      "Email address, first name, and tags, using SendFable’s Kit CSV preset.",
+      "Status when the cell is active or confirmed (subscribed), or inactive, cancelled, bounced, or complained (kept restricted — not turned back into subscribed).",
+      "A last-name column if the export includes one. Kit’s default export lists first name, not a separate last name.",
+    ],
+    stays: [
+      "Sequences, broadcasts, forms, landing pages, products, and visual automations. There is no live Kit sync.",
+      "Open and click history, subscriber location, attribution, created date, and custom fields. The Kit preset does not store those as contact fields.",
+      "Commerce and creator monetization. Those stay in Kit.",
+    ],
+  },
 };
 
 export default function MigrateSlugPage({ params }: { params: { slug: string } }) {
@@ -92,6 +122,7 @@ export default function MigrateSlugPage({ params }: { params: { slug: string } }
     "Include email, first name, last name, and tags when available.",
     "Import into SendFable with column mapping; preview before confirm.",
   ];
+  const transfer = TRANSFER[params.slug];
 
   const faqs = [
     {
@@ -137,9 +168,53 @@ export default function MigrateSlugPage({ params }: { params: { slug: string } }
         ))}
       </ol>
 
+      {transfer ? (
+        <>
+          <h2 className="mt-10 text-xl font-semibold">What transfers</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink/80">
+            {transfer.carries.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <h2 className="mt-10 text-xl font-semibold">What does not transfer</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink/80">
+            {transfer.stays.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-ink/60">
+            Export steps follow Kit’s public help article{" "}
+            <a
+              className="text-coral underline-offset-2 hover:underline"
+              href="https://help.kit.com/en/articles/2502489-how-to-export-subscribers-in-kit"
+              rel="noopener noreferrer"
+            >
+              How to export subscribers in Kit
+            </a>
+            .
+          </p>
+        </>
+      ) : null}
+
       <h2 className="mt-10 text-xl font-semibold">Import into SendFable</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-ink/80">
-        <li>Create your SendFable account and verify a sender.</li>
+        <li>
+          {params.slug === "kit" && migrateProvider ? (
+            <>
+              Start from{" "}
+              <Link className="text-coral hover:underline" href={signupHref}>
+                {signupLabel}
+              </Link>
+              . After signup, SendFable opens{" "}
+              <Link className="text-coral hover:underline" href={contactsMigratePath(migrateProvider)}>
+                CSV import with the Kit column preset
+              </Link>
+              . If you already have an account, open that importer directly, then verify a sender.
+            </>
+          ) : (
+            "Create your SendFable account and verify a sender."
+          )}
+        </li>
         <li>Open Contacts → Import and map CSV columns.</li>
         <li>Preview rows; exclude unsubscribed/complained recipients from the active file.</li>
         <li>Send a small test campaign before a full send.</li>

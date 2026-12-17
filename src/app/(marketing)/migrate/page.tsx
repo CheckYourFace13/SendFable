@@ -49,9 +49,9 @@ const SOURCES = [
   {
     name: "Kit (ConvertKit)",
     steps: [
-      "Export subscribers from Grow → Subscribers → Export.",
-      "Map forms/tags to SendFable tags; sequences become campaigns or a simple drip you rebuild.",
-      "Update any checkout or landing-page embeds to point at your new forms.",
+      "On Subscribers, filter Status to Confirmed subscriber, select all, then Export. Kit emails a CSV link that expires after five days.",
+      "The file includes email, first name, status, and tags. SendFable’s Kit import maps those columns. Sequences, forms, and commerce stay in Kit.",
+      "Start with the Kit move link so the importer uses the Kit column preset. Keep cancelled, bounced, and complained rows suppressed.",
     ],
   },
   {
@@ -215,6 +215,9 @@ export default function MigratePage() {
             )}
             {s.name === "Kit (ConvertKit)" && (
               <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <Link href="/migrate/kit" className="font-medium text-coral underline-offset-4 hover:underline">
+                  Kit migration guide
+                </Link>
                 <Link href="/compare/kit" className="font-medium text-coral underline-offset-4 hover:underline">
                   SendFable vs Kit
                 </Link>

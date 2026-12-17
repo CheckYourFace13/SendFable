@@ -16,6 +16,7 @@ import { Text20Hint } from "@/components/marketing/text20-hint";
 import { PLANS } from "@/lib/plans";
 import { MailchimpCostCalculator } from "@/components/marketing/mailchimp-cost-calculator";
 import { CompetitorPageTracker } from "@/components/marketing/competitor-page-tracker";
+import { publicMigrationPath } from "@/data/competitors/pricing-matrix";
 import {
   moveListCtaLabel,
   parseMigrateFrom,
@@ -30,6 +31,7 @@ export function ComparePageFromRecord({ competitor }: { competitor: CompetitorRe
   const path = `/compare/${competitor.slug}`;
   const title = `SendFable vs ${competitor.name}`;
   const migrateProvider = parseMigrateFrom(competitor.slug);
+  const migrationHref = publicMigrationPath(competitor.slug);
   const primarySignupHref = migrateProvider
     ? signupWithMigrateFrom(migrateProvider)
     : "/signup";
@@ -258,6 +260,13 @@ export function ComparePageFromRecord({ competitor }: { competitor: CompetitorRe
         <div>
           <h2 className="text-xl font-semibold text-ink">Migration considerations</h2>
           <p className="mt-2">{competitor.migrationNote}</p>
+          <p className="mt-2">
+            <Link className="font-medium text-coral underline-offset-2 hover:underline" href={migrationHref}>
+              {migrationHref === "/migrate"
+                ? "Move your list with the migration checklist"
+                : `Migrate from ${competitor.name}`}
+            </Link>
+          </p>
         </div>
         <div>
           <h2 className="text-xl font-semibold text-ink">Clear winner by use case</h2>
@@ -319,8 +328,10 @@ export function ComparePageFromRecord({ competitor }: { competitor: CompetitorRe
         }
         primaryHref={primarySignupHref}
         primaryLabel={migrateProvider ? primarySignupLabel : "Start writing free"}
-        secondaryHref={`/migrate/${competitor.slug}`}
-        secondaryLabel={`How to leave ${competitor.name}`}
+        secondaryHref={migrationHref}
+        secondaryLabel={
+          migrationHref === "/migrate" ? "How to move your list" : `How to leave ${competitor.name}`
+        }
       />
     </div>
   );
