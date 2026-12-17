@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
@@ -13,6 +14,7 @@ export function SolutionPage({
   challenges,
   plays,
   faqs,
+  details,
 }: {
   industry: string;
   path: string;
@@ -21,6 +23,8 @@ export function SolutionPage({
   challenges: { title: string; body: string }[];
   plays: string[];
   faqs: { q: string; a: string }[];
+  /** Extra sections for one industry page. Other solutions stay as they are. */
+  details?: ReactNode;
 }) {
   const related = SOLUTION_RELATED_LINKS[path] ?? [];
 
@@ -65,6 +69,8 @@ export function SolutionPage({
           ))}
         </ul>
       </section>
+
+      {details}
 
       {related.length > 0 && (
         <section className="mt-14 rounded-xl border border-ink/10 bg-parchment/40 p-6">

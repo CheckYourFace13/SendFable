@@ -39,6 +39,21 @@ const GUIDE_GROUPS = [
         title: "CAN-SPAM checklist for small businesses",
         body: "Physical address, unsubscribe, and honest from-lines.",
       },
+      {
+        href: "/simple-email-marketing-software",
+        title: "Simple email marketing software",
+        body: "Campaign-first email when you do not want a CRM suite.",
+      },
+      {
+        href: "/email-newsletter-software",
+        title: "Email newsletter software",
+        body: "A newsletter with a contact cap and a monthly send cap.",
+      },
+      {
+        href: "/email-marketing-without-gmail",
+        title: "Email marketing without Gmail",
+        body: "Sign up with any email address. Google and Microsoft are not required.",
+      },
     ],
   },
   {

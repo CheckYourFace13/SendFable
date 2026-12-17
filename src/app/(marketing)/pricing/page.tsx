@@ -15,12 +15,13 @@ import {
 import { YoutubeEmbed } from "@/components/marketing/youtube-embed";
 import { OFFICIAL_VIDEOS } from "@/data/official-videos";
 import { PLANS } from "@/lib/plans";
+import { PRICING_TITLE_LEAD } from "@/data/page-one-titles";
 import { autopilotMaxDraftsPerMonth } from "@/lib/autopilot/plans";
 import { AUTOPILOT_CREATION_PACKS } from "@/lib/autopilot/commercial";
 import { SMS_ACTIVATION_FEE_CENTS, SMS_PLANS, formatCentsUsd, formatMicrosUsd } from "@/lib/sms/pricing";
 
 const baseMetadata = marketingPageMeta({
-  title: "Pricing: Free to Pro Plus",
+  title: PRICING_TITLE_LEAD,
   description: `Simple SendFable plans: Free (${PLANS.FREE.contactCap} contacts), Starter $${PLANS.STARTER.monthlyPrice}/mo, Growth $${PLANS.GROWTH.monthlyPrice}/mo, Pro $${PLANS.PRO.monthlyPrice}/mo, Pro Plus $${PLANS.PRO_PLUS.monthlyPrice}/mo. Clear limits. Annual saves two months.`,
   path: "/pricing",
 });
@@ -56,13 +57,21 @@ export default function PricingPage() {
             Honest limits
           </p>
           <h1 className="mt-3 font-display text-display-lg text-ink">
-            Pricing that stays readable
+            {PRICING_TITLE_LEAD}
           </h1>
           <p className="mt-4 text-lg text-charcoal/75">
-            Start free. Upgrade when your list grows. Competitor prices change. See the dated{" "}
+            Free is ${PLANS.FREE.monthlyPrice} for up to {PLANS.FREE.contactCap.toLocaleString()}{" "}
+            contacts and {PLANS.FREE.emailsPerMonth.toLocaleString()} emails a month. Starter is $
+            {PLANS.STARTER.monthlyPrice}/mo, Growth ${PLANS.GROWTH.monthlyPrice}/mo, Pro $
+            {PLANS.PRO.monthlyPrice}/mo, Pro Plus ${PLANS.PRO_PLUS.monthlyPrice}/mo. Annual billing
+            is two months free. Competitor prices change. See the dated{" "}
             <a href="/email-marketing-pricing-comparison" className="text-coral underline-offset-2 hover:underline">
               email marketing pricing comparison
-            </a>
+            </a>{" "}
+            and the{" "}
+            <Link href="/mailchimp-pricing-alternative" className="text-coral underline-offset-2 hover:underline">
+              Mailchimp pricing alternative
+            </Link>
             . Not sure which plan fits your list? Try the{" "}
             <Link href="/tools/email-pricing-calculator" className="text-coral underline-offset-2 hover:underline">
               email pricing calculator

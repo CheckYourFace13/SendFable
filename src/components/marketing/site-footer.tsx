@@ -26,6 +26,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/solutions/retail", label: "Retail" },
       { href: "/solutions/nonprofits", label: "Nonprofits" },
       { href: "/solutions/local-events", label: "Local events" },
+      { href: "/solutions/contractors", label: "Contractors" },
+      { href: "/solutions/salons", label: "Salons" },
     ],
   },
   {

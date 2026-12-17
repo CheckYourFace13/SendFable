@@ -7,6 +7,7 @@ import { marketingPageMeta } from "@/components/marketing/json-ld";
 import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { MarketingCta } from "@/components/marketing/marketing-cta";
 import { PLANS } from "@/lib/plans";
+import { COMPARE_TITLE_BY_SLUG } from "@/data/page-one-titles";
 
 export function generateStaticParams() {
   const competitors = listPublicCompetitors().map((c) => ({ slug: c.slug }));
@@ -15,6 +16,14 @@ export function generateStaticParams() {
 }
 
 export function generateMetadata({ params }: { params: { slug: string } }) {
+  const override = COMPARE_TITLE_BY_SLUG[params.slug];
+  if (override) {
+    return marketingPageMeta({
+      title: override.title,
+      description: override.description,
+      path: `/compare/${params.slug}`,
+    });
+  }
   const pair = pairComparisons().find((p) => p.slug === params.slug);
   if (pair) {
     const year = new Date().getFullYear();
@@ -66,6 +75,9 @@ function PairPage({ slug }: { slug: string }) {
         ]}
       />
       <h1 className="font-display text-4xl font-bold tracking-tight text-ink">{p.title}</h1>
+      {COMPARE_TITLE_BY_SLUG[slug]?.lead ? (
+        <p className="mt-4 text-lg text-ink/80">{COMPARE_TITLE_BY_SLUG[slug].lead}</p>
+      ) : null}
       <p className="mt-4 text-lg text-ink/75">
         A practical comparison of {a.name} and {b.name} for small-business email — plus where
         SendFable fits if you want a simpler campaign-first tool.
@@ -174,5 +186,5 @@ export default function CompareSlugPage({ params }: { params: { slug: string } }
   }
   const c = getCompetitor(params.slug);
   if (!c || !c.publicComparisonEnabled) notFound();
-  return <ComparePageFromRecord competitor={c} />;
+  return <ComparePageFromRecord competitor={c} priceLead={COMPARE_TITLE_BY_SLUG[c.slug]?.lead} />;
 }
